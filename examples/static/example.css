@@ -136,9 +136,11 @@ header > p {
 [data-pg-reels-next] {
     right: -1.375rem;
 }
-/* At either end, its arrow away. */
+/* At either end, its arrow away — and before the script has run, the
+   strip at its start: the arrow back away from the first paint. */
 [data-pg-reels-start] [data-pg-reels-prev],
-[data-pg-reels-end] [data-pg-reels-next] {
+[data-pg-reels-end] [data-pg-reels-next],
+[data-pg-reels]:not(:has([data-pg-reels-current])) [data-pg-reels-prev] {
     opacity: 0;
     pointer-events: none;
 }
@@ -794,9 +796,10 @@ header > p {
         text-decoration: underline;
     }
 }
+/* The line about it: the post's colour and size, one text with it. */
 .detail-blurb {
-    color: var(--muted);
     font-size: 0.9rem;
+    line-height: 1.5;
 }
 /* The link: pinned to the panel's foot (data-pg-reels-foot). */
 .detail-go {
