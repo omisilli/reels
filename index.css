@@ -60,10 +60,16 @@
     overflow: hidden;
     cursor: pointer;
 }
+/* A clip: its video's or picture's container — the box has the size,
+   what is in it fills it. */
 [data-pg-reels-clip] {
     position: absolute;
     inset: 0;
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 /* The playing clip shows. Before the script has chosen one — the first
    paint, the page still loading — the first does: the card is never
