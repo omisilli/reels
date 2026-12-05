@@ -36,7 +36,8 @@
  * are one per clip, and only the playing one's shows. So with view
  * counts: one data-pg-reels-views a clip, in order, and only the playing
  * clip's shows — or one for the whole group, always shown. The others wait
- * on their posters. Out of sight, nothing plays.
+ * on their posters. Out of sight, nothing plays — and with each video
+ * written preload="none", nothing loads but its poster until its turn.
  *
  * The strip scrolls sideways — a finger, a wheel, its arrows; it never
  * moves by itself. data-pg-reels-start / -end on the section while it
@@ -50,9 +51,11 @@
  * Watched: a clip that has played 3 seconds — or half of it, if it is
  * shorter than 6 — on a card or in the full view, sends pg-reels:watched
  * on the section (detail: group, clip, id — its group's data-pg-reels-id —
- * and where: "card" or "full"), once a clip a page visit. The package only
- * says so; counting, and the number shown in data-pg-reels-views, are the
- * site's.
+ * and where: "card" or "full"), once a clip a page visit — a visit later
+ * (opened again, reloaded) it is told again. The package only says so;
+ * counting — what counts, the same visitor once a day, say — and the
+ * number shown in data-pg-reels-views, are the site's server's. The seen
+ * rings are apart from it: a ring bright again changes no count.
  *
  * The full view — a <dialog>, built here on <body>, its contents copies:
  * the clip playing, the group's data-pg-reels-head, the clip's product.

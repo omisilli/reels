@@ -92,6 +92,12 @@ below).
   plays; a bar pressed is that clip at once — one bar even for a card of
   one clip. Under the mouse they thicken, to be pressed easily. Out of sight it stops and waits on its poster; a hidden tab
   stops them all.
+- **Only what plays loads.** Write each video `preload="none"` with a
+  `poster`: the page fetches the posters, and a video only when its clip
+  plays — the playing clip of each card in sight. The other clips, and the
+  cards out of sight, cost nothing but their poster until their turn. The
+  full view fetches its own clip, and ahead of time only the stills of the
+  groups beside it and of the clip after it, so a slide is never blank.
 - **The product is the clip's.** The products under a card are one a clip;
   the playing one's shows (`data-pg-reels-current`).
 - **Sound is one card's.** A sound button pressed gives the sound to its
@@ -114,6 +120,18 @@ below).
   package counts nothing: the site sends it on — to its own server, which
   counts and leaves out the same visitor twice a day — and writes the
   number back in `data-pg-reels-views`.
+
+  - **Once a page visit.** The same clip is not told twice while the page
+    stays open — a card going round, the full view opened again. A visit
+    later (the page opened again, or reloaded), it is told again, however
+    long since.
+  - **The server decides what counts.** Its rule is its own — the same
+    visitor and clip once a day, say: watched again the next day, counted
+    again; five reloads in a day, counted once. Once an hour, every time,
+    or never twice: the site's to choose.
+  - **Not the rings.** The seen rings (below) and their
+    `--pg-reels-seen-for` are only how the avatars look: a ring bright
+    again changes no count, and a count changes no ring.
 
 ```js
 section.addEventListener("pg-reels:watched", (e) => {
