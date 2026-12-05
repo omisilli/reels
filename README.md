@@ -132,6 +132,22 @@ below).
 [data-pg-reels-seen="true"] .avatar::before { background: rgb(255 255 255 / 0.5); }
 ```
 
+**From the first paint.** `initReels()` marks what was seen once the module
+has loaded — a moment after the page is drawn, so a ring seen before
+would show bright for that moment, then go pale. `early.js`, a small
+classic script in `<head>` after the stylesheets, marks each group as the
+browser reads it, before anything is drawn:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.9.1/early.js"></script>
+```
+
+No dependencies, nothing to call; `initReels()` takes over after. It reads
+`--pg-reels-seen` and `--pg-reels-seen-for` from the stylesheets; set by a
+script later, they are `initReels()`'s alone. In React no script is
+needed: start the package in a layout effect (below), which runs before
+the page is drawn.
+
 ## The full view
 
 A `<dialog>` the package builds on `<body>` — its own buttons and icons;
@@ -262,11 +278,12 @@ and videos: the box has the shape, what is inside is 100% of it.
 ```tsx
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { initReels } from "@plusguard/reels";
 
 export function ReelsInit() {
-    useEffect(() => initReels(), []);
+    // Before the page is drawn: a ring seen before is pale from the start.
+    useLayoutEffect(() => initReels(), []);
     return null;
 }
 ```

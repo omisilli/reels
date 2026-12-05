@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, type CSSProperties } from "react";
 import { initReels, forgetReelsSeen } from "@plusguard/reels";
 import "@plusguard/reels/index.css";
 
@@ -20,7 +20,9 @@ import "@plusguard/reels/index.css";
  * remounting in development), only the newest call answers.
  */
 export function ReelsInit() {
-    useEffect(() => initReels(), []);
+    // A layout effect: it runs before the page is drawn, so a ring seen
+    // before is pale from the first paint (in plain HTML early.js does it).
+    useLayoutEffect(() => initReels(), []);
 
     // The full view about to open: here, counted. preventDefault() on it
     // and the package opens nothing — the site's own view instead.
