@@ -482,7 +482,7 @@ header > p {
 [data-pg-reels-product]:active {
     translate: 0;
 }
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
     [data-pg-reels-products]:hover > [data-pg-reels-product] {
         translate: none;
     }
