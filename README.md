@@ -23,9 +23,9 @@ From npm, through jsDelivr — the npm package is the code alone (about
 jsDelivr's GitHub route.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.9.2/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.0/index.css" />
 <script type="module">
-    import { initReels } from "https://cdn.jsdelivr.net/npm/@plusguard/reels@1.9.2/dist/index.js";
+    import { initReels } from "https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.0/dist/index.js";
     initReels();
 </script>
 ```
@@ -106,6 +106,21 @@ below).
   `data-pg-reels-open`: the full view, on that group and clip. First the
   event `pg-reels:open` on the section, with `detail.group` and
   `detail.clip`; `preventDefault()` on it and the site opens its own.
+- **Watched.** A clip that has played **3 seconds** — or half of it, if it
+  is shorter than 6 — on a card or in the full view: the event
+  `pg-reels:watched` on the section, once a clip a page visit, with
+  `detail.group`, `detail.clip`, `detail.id` (the group's
+  `data-pg-reels-id`) and `detail.where` (`"card"` or `"full"`). The
+  package counts nothing: the site sends it on — to its own server, which
+  counts and leaves out the same visitor twice a day — and writes the
+  number back in `data-pg-reels-views`.
+
+```js
+section.addEventListener("pg-reels:watched", (e) => {
+    const { id, clip, where } = e.detail;
+    navigator.sendBeacon("/api/reels/watched", JSON.stringify({ id, clip, where }));
+});
+```
 - **Reduced motion:** nothing plays by itself; a bar pressed shows its clip.
 - **Seen.** A group is seen once **every one of its clips** has been shown
   in the full view — one clip watched, and it is not; the rest watched
@@ -139,7 +154,7 @@ classic script in `<head>` after the stylesheets, marks each group as the
 browser reads it, before anything is drawn:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.9.2/early.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.0/early.js"></script>
 ```
 
 No dependencies, nothing to call; `initReels()` takes over after. It reads
@@ -249,7 +264,7 @@ and videos: the box has the shape, what is inside is 100% of it.
 | `data-pg-reels-strip` | the row | Scrolls sideways |
 | `data-pg-reels-group` | each group | A card and what is under it |
 | `data-pg-reels-id` | a group | Its name, for what was seen to be remembered in this browser |
-| `data-pg-reels-views` | in the card | A clip's view count, the site's — one a clip, in order, as the products: only the playing clip's shows, and it is copied into the full view, under the close. Only one in the card: the group's, always shown |
+| `data-pg-reels-views` | in the card | A clip's view count, the site's (counted from `pg-reels:watched`) — one a clip, in order, as the products: only the playing clip's shows, and it is copied into the full view, under the close. Only one in the card: the group's, always shown |
 | `data-pg-reels-seen` | a group, the full view's head | Written: `"true"` once seen in the full view, `"false"` before |
 | `data-pg-reels-card` | the card | The shape; its clips fill it |
 | `data-pg-reels-clip` | each clip | A video with its poster, or a picture |
@@ -313,7 +328,7 @@ So in React they go in the clip, as an element kept hidden:
 Give its pictures `loading="lazy"`: hidden, they load when the full view
 shows them. See [`examples/react/Example.tsx`](examples/react/Example.tsx)
 — the section from data (variants and categories too), and
-`pg-reels:open` counted.
+`pg-reels:open` and `pg-reels:watched` sent on to the site's server.
 
 ### The React example, running
 

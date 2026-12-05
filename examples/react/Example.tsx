@@ -35,6 +35,18 @@ export function ReelsInit() {
         return () => document.removeEventListener("pg-reels:open", onOpen);
     }, []);
 
+    // A clip watched — 3 seconds, or half of a short one — once a clip a
+    // page visit: sent on to the server, which counts (the same visitor
+    // once a day) and gives the number back for data-pg-reels-views.
+    useEffect(() => {
+        const onWatched = (e: Event) => {
+            const { id, clip, where } = (e as CustomEvent<{ id: string | null; clip: number; where: "card" | "full" }>).detail;
+            navigator.sendBeacon?.("/api/reels/watched", JSON.stringify({ id, clip, where }));
+        };
+        document.addEventListener("pg-reels:watched", onWatched);
+        return () => document.removeEventListener("pg-reels:watched", onWatched);
+    }, []);
+
     return null;
 }
 

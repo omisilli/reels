@@ -47,6 +47,13 @@
  * the event pg-reels:open on the section (detail: group, clip); a site
  * that calls preventDefault() on it opens its own.
  *
+ * Watched: a clip that has played 3 seconds — or half of it, if it is
+ * shorter than 6 — on a card or in the full view, sends pg-reels:watched
+ * on the section (detail: group, clip, id — its group's data-pg-reels-id —
+ * and where: "card" or "full"), once a clip a page visit. The package only
+ * says so; counting, and the number shown in data-pg-reels-views, are the
+ * site's.
+ *
  * The full view — a <dialog>, built here on <body>, its contents copies:
  * the clip playing, the group's data-pg-reels-head, the clip's product.
  * Within a group: the bars on top, a press on the video's right or left,
@@ -340,6 +347,21 @@ export function forgetReelsSeen() {
     watched = new WeakMap();
     paintSeen();
 }
+/* ---------- Watched, said to the site ----------
+   A clip that has played long enough: 3 seconds, or half of it if it is
+   shorter — once a clip a page visit. The site counts. */
+const WATCHED_MS = 3000;
+const told = new WeakMap();
+function watchedIf(g, clip, playedMs, totalMs, where) {
+    if (!(totalMs > 0) || playedMs < Math.min(WATCHED_MS, totalMs / 2))
+        return;
+    const said = told.get(g.el) ?? new Set();
+    if (said.has(clip))
+        return;
+    said.add(clip);
+    told.set(g.el, said);
+    g.root.dispatchEvent(new CustomEvent("pg-reels:watched", { bubbles: true, detail: { group: g.el, clip, id: g.el.getAttribute(ID), where } }));
+}
 // The clips of each group shown in the full view so far, this visit.
 let watched = new WeakMap();
 /* ---------- Everything on the page ---------- */
@@ -452,10 +474,16 @@ export function initReels() {
                 const clip = g.clips[g.at];
                 const v = videoOf(clip);
                 let progress;
-                if (v)
+                if (v) {
                     progress = v.duration ? v.currentTime / v.duration : 0;
-                else
-                    progress = (g.shown + now - g.since) / Math.max(1, pictureTime(g, clip));
+                    watchedIf(g, g.at, v.currentTime * 1000, v.duration * 1000, "card");
+                }
+                else {
+                    const time = pictureTime(g, clip);
+                    const played = g.shown + now - g.since;
+                    progress = played / Math.max(1, time);
+                    watchedIf(g, g.at, played, time, "card");
+                }
                 g.bars[g.at]?.style.setProperty(PROGRESS, String(Math.min(1, progress)));
                 if (!v && progress >= 1)
                     due.push(g);
@@ -844,7 +872,10 @@ export function initReels() {
             const g = current();
             const clip = g.clips[view.ci];
             const v = viewVideo();
-            const progress = v ? (v.duration ? v.currentTime / v.duration : 0) : (view.shown + now - view.since) / Math.max(1, pictureTime(g, clip));
+            const time = v ? v.duration * 1000 : pictureTime(g, clip);
+            const played = v ? v.currentTime * 1000 : view.shown + now - view.since;
+            const progress = v ? (v.duration ? v.currentTime / v.duration : 0) : played / Math.max(1, time);
+            watchedIf(g, view.ci, played, time, "full");
             viewBars.children[view.ci]?.setAttribute("style", `${PROGRESS}: ${Math.min(1, progress)}`);
             if (!v && progress >= 1) {
                 nextClip(true);

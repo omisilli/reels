@@ -9,7 +9,7 @@
  * A classic script, in <head>, after the page's stylesheets and before its
  * markup — not deferred, not a module:
  *
- *   <script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.9.2/early.js"></script>
+ *   <script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.0/early.js"></script>
  *
  * or its text written inline there. No dependencies; nothing to call. It
  * reads --pg-reels-seen and --pg-reels-seen-for from the stylesheets, as
