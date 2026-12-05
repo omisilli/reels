@@ -7,11 +7,10 @@
  * browser reads it, before anything is drawn; initReels() takes over after.
  *
  * A classic script, in <head>, after the page's stylesheets and before its
- * markup — not deferred, not a module:
- *
- *   <script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.2/early.js"></script>
- *
- * or its text written inline there. No dependencies; nothing to call. It
+ * markup — not deferred, not a module: this file from the CDN as its src,
+ * or its text written inline there (README). Nothing here may spell the tag
+ * that ends a script, so that the text can be inlined as it is. No
+ * dependencies; nothing to call. It
  * reads --pg-reels-seen and --pg-reels-seen-for from the stylesheets, as
  * initReels() does; set from a script later, they are initReels()'s alone.
  */
