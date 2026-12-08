@@ -163,8 +163,10 @@
    product's panel on the right. On a phone the video fills the screen and
    the product is a band at its foot, its details opened by a button. */
 
+/* Open, it locks the page behind it — clip, as every PlusGuard layer
+   (and Lenis as it stops); on <html> the browser reads it as hidden. */
 html:has(dialog[data-pg-reels-viewer][open]) {
-    overflow: hidden;
+    overflow: clip;
 }
 dialog[data-pg-reels-viewer] {
     /* The panel 9:16, as the video: its width from its height — but at

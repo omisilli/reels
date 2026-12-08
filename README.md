@@ -23,9 +23,9 @@ From npm, through jsDelivr — the npm package is the code alone (about
 jsDelivr's GitHub route.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.3/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.4/index.css" />
 <script type="module">
-    import { initReels } from "https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.3/dist/index.js";
+    import { initReels } from "https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.4/dist/index.js";
     initReels();
 </script>
 ```
@@ -172,7 +172,7 @@ classic script in `<head>` after the stylesheets, marks each group as the
 browser reads it, before anything is drawn:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.3/early.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@plusguard/reels@1.10.4/early.js"></script>
 ```
 
 No dependencies, nothing to call; `initReels()` takes over after. It reads
@@ -253,7 +253,7 @@ in it, copies of the site's markup: the clip, the group's
 - **Closing:** its ✕, Esc, the dark around it, the browser's Back (opened,
   it adds a step to the history). The card it came from shows the clip
   last seen; the strip plays again.
-- **The page under it** does not scroll (`overflow: hidden` on `<html>`
+- **The page under it** does not scroll (`overflow: clip` on `<html>`
   while it is open); `data-lenis-prevent` on the view for Lenis.
 - **Reduced motion:** it opens still, for its play button.
 
