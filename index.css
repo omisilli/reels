@@ -19,6 +19,10 @@
  *                         video; 20rem to 30rem)
  *   --pg-reels-peek       the full view: how much of the next group shows
  *                         under the video on a computer (default 2rem)
+ * The flow — the strip that goes by by itself, data-pg-reels-flow:
+ *   --pg-reels-flow-speed how fast it goes, px a second (default 22)
+ *   --pg-reels-flow-width a card's width (default 13.75rem)
+ *   --pg-reels-flow-gap   between the cards (default 1.25rem)
  * Written by the script on the full view:
  *   --pg-reels-band       the band's height at a phone's foot, for a caption
  *                         to stay above it (0 on a computer)
@@ -737,4 +741,30 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-steps] svg {
     [data-pg-reels-details] [data-pg-reels-panel-foot]:not(:empty) {
         display: block;
     }
+}
+
+/* The flow: a row that goes by by itself and scrolls by hand too — a
+   finger, a wheel, the arrow keys — no bar to see. The list and its copies
+   lay their cards in the one row; room above and below for a card's tilt
+   and shadow, the site's. */
+[data-pg-reels-flow-track] {
+    position: relative;
+    display: flex;
+    gap: var(--pg-reels-flow-gap, 1.25rem);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-block: 1.5rem;
+}
+[data-pg-reels-flow-track]::-webkit-scrollbar {
+    display: none;
+}
+[data-pg-reels-flow-list],
+[data-pg-reels-flow-copies] {
+    display: contents;
+}
+[data-pg-reels-flow-list] > *,
+[data-pg-reels-flow-copies] > * {
+    flex: none;
+    width: var(--pg-reels-flow-width, 13.75rem);
 }

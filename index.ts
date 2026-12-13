@@ -101,6 +101,10 @@
  * a bar pressed shows its clip. React's markup is never moved: the bars go
  * into the empty data-pg-reels-bars; everything else only gets marks.
  *
+ * The flow — data-pg-reels-flow: a strip that goes by by itself, never
+ * ending; its cards a video, a sound button each. See "The flow" further
+ * down, and the README.
+ *
  * No dependencies.
  */
 
@@ -397,6 +401,386 @@ let watched = new WeakMap<Element, Set<number>>();
 
 /* ---------- Everything on the page ---------- */
 
+/* ---------- The flow: a strip that goes by by itself ----------
+
+   <section data-pg-reels-flow>
+       <button data-pg-reels-flow-pause aria-pressed="false">Pause</button>
+       <div data-pg-reels-flow-track tabindex="0">
+           <div data-pg-reels-flow-list>
+               <article>
+                   <video src="a.mp4" poster="a.jpg" muted loop playsinline preload="none"></video>
+                   <button data-pg-reels-flow-sound aria-pressed="false">Tap for sound</button>
+               </article>
+               …
+           </div>
+           <div data-pg-reels-flow-copies></div>
+       </div>
+   </section>
+
+   The track scrolls across — a finger, a wheel, the arrow keys — and goes
+   by itself, --pg-reels-flow-speed (px a second), never ending: the list's
+   copies, in the empty data-pg-reels-flow-copies, follow it. It stands
+   still while the mouse is over it, a finger on it, the focus in it, a card
+   has the sound, its pause button is pressed, it is out of sight, the tab
+   hidden, the reels' full view open — and for a moment after it was
+   scrolled by hand. The cards in sight play, muted; a card's sound button
+   gives it the sound — one card's, and none of a reels card's. With reduced
+   motion asked for it doesn't go and nothing plays by itself.
+*/
+const FLOW = "data-pg-reels-flow";
+const FLOW_TRACK = "data-pg-reels-flow-track";
+const FLOW_LIST = "data-pg-reels-flow-list";
+const FLOW_COPIES = "data-pg-reels-flow-copies";
+const FLOW_SOUND = "data-pg-reels-flow-sound";
+const FLOW_PAUSE = "data-pg-reels-flow-pause";
+
+/* After a hand's scroll — a wheel, a finger let go — this long before it goes on. */
+const FLOW_REST_MS = 2500;
+/* px a second, when the CSS doesn't say. */
+const FLOW_SPEED = 22;
+
+/* The sound is one thing's on the page: whoever takes it says so, the rest
+   go quiet. A site's own player can listen, or say it too. */
+const SOUND_EVENT = "pg-reels:sound";
+const tookSound = (source: Element): void => {
+    document.dispatchEvent(new CustomEvent(SOUND_EVENT, { detail: { source } }));
+};
+
+type Flow = {
+    root: HTMLElement;
+    track: HTMLElement;
+    list: HTMLElement;
+    copies: HTMLElement;
+    pos: number;
+    cycle: number;
+    last: number;
+    paused: boolean;
+    hovered: boolean;
+    touching: boolean;
+    restUntil: number;
+    inView: boolean;
+    audible: HTMLVideoElement | null;
+    seen: Set<Element>;
+    moving: boolean;
+};
+
+function startFlows(): { stop: () => void; refresh: () => void } {
+    const flows = new Map<HTMLElement, Flow>();
+    let frame = 0;
+
+    const viewerOpen = (): boolean => !!document.querySelector<HTMLDialogElement>(`dialog[${VIEWER}]`)?.open;
+    const speedOf = (f: Flow): number => {
+        const raw = getComputedStyle(f.root).getPropertyValue("--pg-reels-flow-speed").trim();
+        const n = parseFloat(raw);
+        return Number.isFinite(n) ? n : FLOW_SPEED;
+    };
+    const cards = (f: Flow): HTMLElement[] => [...f.list.children, ...f.copies.children] as HTMLElement[];
+    const wants = (f: Flow, now: number): boolean =>
+        f.inView &&
+        !document.hidden &&
+        !f.paused &&
+        !reduced() &&
+        !f.audible &&
+        !f.hovered &&
+        !f.touching &&
+        now >= f.restUntil &&
+        !f.track.matches(":focus-within") &&
+        !viewerOpen();
+
+    // Which videos play: the cards in sight, while the strip is in sight and
+    // nothing has stopped it — with reduced motion, only the one with sound.
+    const videos = (f: Flow): void => {
+        const open = viewerOpen();
+        cards(f).forEach((card) => {
+            const v = card.querySelector("video");
+            if (!v) return;
+            const on = f.inView && !document.hidden && !f.paused && !open && f.seen.has(card) && (!reduced() || v === f.audible);
+            if (on) {
+                if (v.paused) v.play().catch(() => {});
+            } else if (!v.paused) v.pause();
+        });
+    };
+
+    const quiet = (f: Flow): void => {
+        f.audible = null;
+        cards(f).forEach((card) => {
+            const v = card.querySelector("video");
+            if (v) v.muted = true;
+            card.querySelectorAll(`[${FLOW_SOUND}]`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        });
+    };
+
+    // The list once more, and again, until the track is full past a turn.
+    const fill = (f: Flow): void => {
+        const items = [...f.list.children] as HTMLElement[];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const gap = parseFloat(getComputedStyle(f.track).columnGap) || 0;
+        f.cycle = last.offsetLeft + last.offsetWidth + gap - first.offsetLeft;
+        if (f.cycle <= 0) return;
+        const sets = reduced() ? 0 : Math.ceil(f.track.clientWidth / f.cycle) + 1;
+        while (f.copies.children.length < items.length * sets) {
+            items.forEach((item) => {
+                const copy = item.cloneNode(true) as HTMLElement;
+                copy.removeAttribute("id");
+                copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+                copy.setAttribute("aria-hidden", "true");
+                copy.querySelectorAll<HTMLElement>("a, button, [tabindex]").forEach((el) => (el.tabIndex = -1));
+                copy.querySelectorAll("video").forEach((v) => (v.muted = true));
+                f.copies.append(copy);
+                sights.observe(copy);
+            });
+        }
+        while (f.copies.children.length > items.length * sets) f.copies.lastElementChild!.remove();
+        if (f.pos >= f.cycle) f.pos %= f.cycle;
+    };
+
+    const loop = (now: number): void => {
+        frame = 0;
+        let any = false;
+        flows.forEach((f) => {
+            if (!f.inView || document.hidden) {
+                f.last = 0;
+                return;
+            }
+            any = true;
+            const go = wants(f, now);
+            if (go !== f.moving) {
+                f.moving = go;
+                f.root.toggleAttribute(`${FLOW}-moving`, go);
+                videos(f);
+            }
+            // Time, not frames: a slow frame goes as far — up to a second.
+            const dt = f.last ? Math.min(1000, now - f.last) : 0;
+            f.last = now;
+            if (go && f.cycle > 0) {
+                f.pos += (dt * speedOf(f)) / 1000;
+                if (f.pos >= f.cycle) f.pos -= f.cycle;
+                f.track.scrollLeft = f.pos;
+            } else f.pos = f.track.scrollLeft;
+        });
+        if (any) frame = requestAnimationFrame(loop);
+    };
+    const run = (): void => {
+        if (!frame) frame = requestAnimationFrame(loop);
+    };
+
+    const flowOf = (el: EventTarget | null): Flow | undefined => {
+        const root = el instanceof Element ? el.closest<HTMLElement>(`[${FLOW}]`) : null;
+        return root ? flows.get(root) : undefined;
+    };
+
+    const sights =
+        typeof IntersectionObserver === "undefined"
+            ? null!
+            : new IntersectionObserver(
+                  (entries) => {
+                      const touched = new Set<Flow>();
+                      entries.forEach((e) => {
+                          const f = flowOf(e.target);
+                          if (!f) return;
+                          touched.add(f);
+                          if (e.isIntersecting) f.seen.add(e.target);
+                          else {
+                              f.seen.delete(e.target);
+                              // Its sound goes with it.
+                              if (f.audible && e.target.contains(f.audible)) quiet(f);
+                          }
+                      });
+                      touched.forEach(videos);
+                  },
+                  { threshold: 0.1 },
+              );
+    const roots =
+        typeof IntersectionObserver === "undefined"
+            ? null
+            : new IntersectionObserver((entries) => {
+                  entries.forEach((e) => {
+                      const f = flows.get(e.target as HTMLElement);
+                      if (!f) return;
+                      f.inView = e.isIntersecting;
+                      if (!f.inView) quiet(f);
+                      videos(f);
+                  });
+                  run();
+              });
+    const sizes = new ResizeObserver((entries) => entries.forEach((e) => {
+        const f = flowOf(e.target);
+        if (f) fill(f);
+    }));
+
+    const set = (root: HTMLElement): void => {
+        if (flows.has(root)) return;
+        const track = root.querySelector<HTMLElement>(`[${FLOW_TRACK}]`);
+        const list = track?.querySelector<HTMLElement>(`[${FLOW_LIST}]`);
+        const copies = track?.querySelector<HTMLElement>(`[${FLOW_COPIES}]`);
+        if (!track || !list || !copies) return;
+        const f: Flow = { root, track, list, copies, pos: track.scrollLeft, cycle: 0, last: 0, paused: false, hovered: false, touching: false, restUntil: 0, inView: !roots, audible: null, seen: new Set(), moving: false };
+        flows.set(root, f);
+        copies.setAttribute("aria-hidden", "true");
+        root.querySelectorAll(`[${FLOW_PAUSE}]`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        quiet(f);
+        [...list.children].forEach((c) => sights?.observe(c));
+        roots?.observe(root);
+        sizes.observe(track);
+        fill(f);
+        run();
+    };
+    const unset = (f: Flow): void => {
+        roots?.unobserve(f.root);
+        sizes.unobserve(f.track);
+        cards(f).forEach((c) => sights?.unobserve(c));
+        f.copies.replaceChildren();
+        f.root.removeAttribute(`${FLOW}-moving`);
+        flows.delete(f.root);
+    };
+    const look = (): void => {
+        flows.forEach((f) => {
+            if (!f.root.isConnected) unset(f);
+        });
+        document.querySelectorAll<HTMLElement>(`[${FLOW}]`).forEach(set);
+    };
+
+    const onClick = (event: MouseEvent): void => {
+        if (!(event.target instanceof Element)) return;
+        const f = flowOf(event.target);
+        if (!f) return;
+        const pause = event.target.closest(`[${FLOW_PAUSE}]`);
+        if (pause) {
+            f.paused = !f.paused;
+            f.root.querySelectorAll(`[${FLOW_PAUSE}]`).forEach((b) => b.setAttribute("aria-pressed", String(f.paused)));
+            if (f.paused) quiet(f);
+            videos(f);
+            run();
+            return;
+        }
+        const button = event.target.closest<HTMLElement>(`[${FLOW_SOUND}]`);
+        const v = button?.closest(`[${FLOW_LIST}] > *, [${FLOW_COPIES}] > *`)?.querySelector("video");
+        if (!button || !v) return;
+        const had = f.audible === v;
+        flows.forEach(quiet);
+        if (had) return videos(f);
+        // The sound is this card's: the strip stands, it plays.
+        f.audible = v;
+        f.paused = false;
+        f.root.querySelectorAll(`[${FLOW_PAUSE}]`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        v.muted = false;
+        button.closest(`[${FLOW_LIST}] > *, [${FLOW_COPIES}] > *`)!.querySelectorAll(`[${FLOW_SOUND}]`).forEach((b) => b.setAttribute("aria-pressed", "true"));
+        tookSound(button);
+        v.play().catch(() => quiet(f));
+        videos(f);
+    };
+    const onSound = (event: Event): void => {
+        const source = (event as CustomEvent<{ source: Element }>).detail?.source;
+        flows.forEach((f) => {
+            if (f.audible && !(source instanceof Element && f.root.contains(source))) {
+                quiet(f);
+                videos(f);
+            }
+        });
+    };
+    const onPointer = (event: PointerEvent): void => {
+        if (!(event.target instanceof Element)) return;
+        const f = flowOf(event.target);
+        if (!f || !f.track.contains(event.target)) return;
+        if (event.pointerType === "mouse") f.hovered = true;
+    };
+    const onOut = (event: PointerEvent): void => {
+        const f = flowOf(event.target);
+        if (f && event.pointerType === "mouse" && !(event.relatedTarget instanceof Node && f.track.contains(event.relatedTarget))) f.hovered = false;
+    };
+    const onTouch = (event: TouchEvent): void => {
+        if (!(event.target instanceof Element)) return;
+        const f = flowOf(event.target);
+        if (!f) return;
+        f.touching = event.type === "touchstart";
+        if (!f.touching) f.restUntil = performance.now() + FLOW_REST_MS;
+    };
+    const onWheel = (event: WheelEvent): void => {
+        if (!(event.target instanceof Element)) return;
+        const f = flowOf(event.target);
+        if (f && f.track.contains(event.target) && Math.abs(event.deltaX) > Math.abs(event.deltaY)) f.restUntil = performance.now() + FLOW_REST_MS;
+    };
+    const onScroll = (event: Event): void => {
+        const f = flowOf(event.target);
+        if (!f || event.target !== f.track) return;
+        // Scrolled past a turn by hand: back by a turn, the same cards.
+        if (f.cycle > 0 && f.track.scrollLeft >= f.cycle + 1) f.track.scrollLeft -= f.cycle;
+        if (Math.abs(f.track.scrollLeft - f.pos) > 1.5) f.pos = f.track.scrollLeft;
+    };
+    const onKey = (event: KeyboardEvent): void => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        const f = flowOf(event.target);
+        if (!f || event.target !== f.track) return;
+        event.preventDefault();
+        const first = f.list.firstElementChild as HTMLElement | null;
+        const step = (first?.offsetWidth ?? 200) + (parseFloat(getComputedStyle(f.track).columnGap) || 0);
+        f.track.scrollBy({ left: event.key === "ArrowRight" ? step : -step, behavior: reduced() ? "auto" : "smooth" });
+        f.restUntil = performance.now() + FLOW_REST_MS;
+    };
+    const onHidden = (): void => {
+        flows.forEach((f) => {
+            if (document.hidden) quiet(f);
+            videos(f);
+        });
+        run();
+    };
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = (): void => flows.forEach((f) => {
+        fill(f);
+        videos(f);
+    });
+
+    const mo = new MutationObserver((records) => {
+        if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && (n.matches(`[${FLOW}]`) || !!n.querySelector(`[${FLOW}]`))))) look();
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    document.addEventListener("click", onClick);
+    document.addEventListener(SOUND_EVENT, onSound);
+    document.addEventListener("pointerover", onPointer);
+    document.addEventListener("pointerout", onOut);
+    document.addEventListener("touchstart", onTouch, { passive: true });
+    document.addEventListener("touchend", onTouch, { passive: true });
+    document.addEventListener("touchcancel", onTouch, { passive: true });
+    document.addEventListener("wheel", onWheel, { passive: true });
+    document.addEventListener("scroll", onScroll, true);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onHidden);
+    motion.addEventListener("change", onMotion);
+
+    look();
+
+    // The reels' full view opened or closed: it has the sound, the strip stands.
+    const refresh = (): void => {
+        if (viewerOpen()) flows.forEach(quiet);
+        flows.forEach(videos);
+        run();
+    };
+    const stop = (): void => {
+        mo.disconnect();
+        sights?.disconnect();
+        roots?.disconnect();
+        sizes.disconnect();
+        if (frame) cancelAnimationFrame(frame);
+        flows.forEach(unset);
+        document.removeEventListener("click", onClick);
+        document.removeEventListener(SOUND_EVENT, onSound);
+        document.removeEventListener("pointerover", onPointer);
+        document.removeEventListener("pointerout", onOut);
+        document.removeEventListener("touchstart", onTouch);
+        document.removeEventListener("touchend", onTouch);
+        document.removeEventListener("touchcancel", onTouch);
+        document.removeEventListener("wheel", onWheel);
+        document.removeEventListener("scroll", onScroll, true);
+        document.removeEventListener("keydown", onKey);
+        document.removeEventListener("visibilitychange", onHidden);
+        motion.removeEventListener("change", onMotion);
+    };
+    return { stop, refresh };
+}
+
 let live: object | null = null;
 
 /* Start watching every reels section on the page, those rendered later
@@ -408,6 +792,16 @@ export function initReels(): () => void {
     live = self;
 
     const groups = new Map<HTMLElement, Group>();
+    // The strips that go by by themselves: their own.
+    const flow = startFlows();
+    // The sound taken by something else — a strip's card, a site's player.
+    const onSoundTaken = (event: Event): void => {
+        const source = (event as CustomEvent<{ source: Element }>).detail?.source;
+        if (!sound || !(source instanceof Element)) return;
+        if (!source.closest(`[${FLOW}]`) && (source.closest(`[${ROOT}]`) || dialog.contains(source))) return;
+        sound = false;
+        applySound();
+    };
     // The groups playing: every one in sight.
     const playing = new Set<Group>();
     let frame = 0;
@@ -616,6 +1010,7 @@ export function initReels(): () => void {
                 sound = true;
                 owner = g;
             }
+            if (sound) tookSound(soundButton);
             applySound();
             return;
         }
@@ -1022,6 +1417,7 @@ export function initReels(): () => void {
         }
         render();
         applySound();
+        flow.refresh();
     };
 
     // Closed: the card it came from shows the clip last seen; the strip
@@ -1049,6 +1445,7 @@ export function initReels(): () => void {
         choose();
         applySound();
         paintSeen();
+        flow.refresh();
     };
 
     const onViewClick = (event: MouseEvent): void => {
@@ -1256,6 +1653,7 @@ export function initReels(): () => void {
         if (!document.hidden) paintSeen();
     };
     document.addEventListener("visibilitychange", onHidden);
+    document.addEventListener(SOUND_EVENT, onSoundTaken);
 
     look();
 
@@ -1267,6 +1665,8 @@ export function initReels(): () => void {
         document.removeEventListener("scroll", onScroll, true);
         removeEventListener("resize", onResize);
         document.removeEventListener("visibilitychange", onHidden);
+        document.removeEventListener(SOUND_EVENT, onSoundTaken);
+        flow.stop();
         if (frame) cancelAnimationFrame(frame);
         stopAll();
         removeEventListener("popstate", onPop);

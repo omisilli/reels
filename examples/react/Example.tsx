@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, type CSSProperties } from "react";
 import { initReels, forgetReelsSeen } from "@plusguard/reels";
+import type { UgcReel } from "./data";
 import "@plusguard/reels/index.css";
 
 /*
@@ -364,5 +365,74 @@ function Icon({ d, className }: { d: string; className?: string }) {
         <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
             <path d={d} />
         </svg>
+    );
+}
+
+/* The flow: reels that go by by themselves — people who love the shop,
+   their own videos. initReels() above runs it too; the copies are the
+   package's, in the empty data-pg-reels-flow-copies. */
+export function Flow({ reels }: { reels: UgcReel[] }) {
+    return (
+        <section className="ugc" data-pg-reels-flow aria-labelledby="ugc-title">
+            <div className="ugc-head">
+                <div>
+                    <p className="ugc-kicker">From their camera roll to your feed</p>
+                    <h2 id="ugc-title">
+                        They talk about us.<span>And it shows.</span>
+                    </h2>
+                    <p className="ugc-lede">
+                        Ten reels by people who love what we make.
+                        <br />
+                        Watch the originals. Find something you love.
+                    </p>
+                </div>
+                <div className="ugc-side">
+                    <p className="ugc-note" aria-hidden="true">
+                        yes, these are real customers{" "}
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 4 6 17M6 9v8h8" />
+                        </svg>
+                    </p>
+                    <button type="button" className="ugc-pause" data-pg-reels-flow-pause aria-pressed="false">
+                        <span className="is-off">Pause reel strip</span>
+                        <span className="is-on">Play reel strip</span>
+                    </button>
+                </div>
+            </div>
+            <div className="ugc-track" data-pg-reels-flow-track tabIndex={0} aria-label="Reels by our customers">
+                <div data-pg-reels-flow-list>
+                    {reels.map((r, i) => (
+                        <article key={i} className="ugc-card" data-edge={r.edge} style={{ "--tilt": r.tilt } as CSSProperties}>
+                            <div className="pg-imageGroup ugc-video">
+                                <video src={r.video} poster={r.poster} muted loop playsInline preload="none" aria-label={`A reel by ${r.who}`} />
+                            </div>
+                            <span className="ugc-views" aria-label={`${r.views} views`}>
+                                <b>{r.views}</b> views
+                            </span>
+                            <a className="pg-imageGroup ugc-who" href={`https://www.instagram.com/${r.who}/`} target="_blank" rel="nofollow noopener" aria-label={`${r.who} on Instagram`}>
+                                <img src={`/media/avatar-${r.who}.jpg`} alt="" loading="lazy" />
+                            </a>
+                            <a className="ugc-original" href={`https://www.instagram.com/${r.who}/`} target="_blank" rel="nofollow noopener">
+                                Watch original
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M7 17 17 7M8 7h9v9" />
+                                </svg>
+                            </a>
+                            <button type="button" className="ugc-sound" data-pg-reels-flow-sound aria-pressed="false">
+                                <svg className="is-off" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6" />
+                                </svg>
+                                <svg className="is-on" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" />
+                                </svg>
+                                <span className="is-off">Tap for sound</span>
+                                <span className="is-on">Sound on</span>
+                            </button>
+                        </article>
+                    ))}
+                </div>
+                <div data-pg-reels-flow-copies />
+            </div>
+        </section>
     );
 }

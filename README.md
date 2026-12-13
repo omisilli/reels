@@ -257,6 +257,59 @@ in it, copies of the site's markup: the clip, the group's
   while it is open); `data-lenis-prevent` on the view for Lenis.
 - **Reduced motion:** it opens still, for its play button.
 
+## The flow — reels that go by by themselves
+
+A second way to show reels: a strip that moves on its own, never ending —
+the videos of people who use the shop, as user-generated content. No
+products, no full view: a card is a video, its view count, a link to the
+original and a sound button. `initReels()` runs it too.
+
+```html
+<section data-pg-reels-flow>
+    <button data-pg-reels-flow-pause aria-pressed="false">Pause reel strip</button>
+    <div data-pg-reels-flow-track tabindex="0" aria-label="Reels by our customers">
+        <div data-pg-reels-flow-list>
+            <article>
+                <div class="pg-imageGroup">
+                    <video src="a.mp4" poster="a.jpg" muted loop playsinline preload="none"></video>
+                </div>
+                <span>124,091 views</span>
+                <a href="https://www.instagram.com/reel/…" target="_blank" rel="nofollow noopener">Watch original</a>
+                <button data-pg-reels-flow-sound aria-pressed="false">Tap for sound</button>
+            </article>
+            …
+        </div>
+        <div data-pg-reels-flow-copies></div>
+    </div>
+</section>
+```
+
+- **It goes** by itself, `--pg-reels-flow-speed` px a second (22) — by
+  time, not frames, so a slow screen goes as far. The list's copies — in
+  the empty `data-pg-reels-flow-copies`, `aria-hidden`, nothing in them
+  focusable — follow it, as many as the width needs; past a turn it is back
+  at the same cards, unseen.
+- **By hand** too: a finger, a sideways wheel, ← and → on the focused
+  track.
+- **It stands still** while the mouse is over it, a finger is on it, the
+  focus is in it, a card has the sound, its pause button is pressed
+  (`aria-pressed`), it is out of sight, the tab hidden or the reels' full
+  view open — and 2.5 seconds after it was scrolled by hand.
+  `data-pg-reels-flow-moving` is on the section while it goes.
+- **The videos:** those in sight play, muted, while the strip is in sight;
+  the rest are paused.
+- **The sound** is one card's: its button gives it the sound — the strip
+  stands, `aria-pressed="true"` — pressed again, or another's, it goes.
+  Out of sight, the tab hidden, the pause pressed: gone. The page has one
+  sound: a reels card's sound turns the strip's off and the other way
+  round (`pg-reels:sound` on the document, `detail.source` the button —
+  a site's own player can say it too, or listen).
+- **Reduced motion:** it doesn't go and nothing plays by itself, no copies;
+  scrolled by hand, a card's sound button plays it.
+
+The look — the edges, the tilt, the pause button — is the site's; the
+example's is in `examples/static/example.css` (`.ugc`).
+
 ## CSS
 
 | Variable | Default | What |
@@ -270,6 +323,9 @@ in it, copies of the site's markup: the clip, the group's
 | `--pg-reels-seen-for` | `24h` | How long a group stays seen — `1h`, `30m`, `7d`, `forever` — then its ring is bright again |
 | `--pg-reels-peek` | `2rem` | The full view: how much of the next group shows under the video on a computer |
 | `--pg-reels-band` | — | Written by the script on the view: the band's height at a phone's foot (0 on a computer) — to keep a caption above it |
+| `--pg-reels-flow-speed` | `22` | The flow: px a second |
+| `--pg-reels-flow-width` | `13.75rem` | The flow: a card's width |
+| `--pg-reels-flow-gap` | `1.25rem` | The flow: between the cards |
 
 The card holds the shape, the clip fills it — the house way for pictures
 and videos: the box has the shape, what is inside is 100% of it.
@@ -305,6 +361,13 @@ and videos: the box has the shape, what is inside is 100% of it.
 | `data-pg-reels-start`, `-end` | the section | Written: the strip at either end |
 | `data-pg-reels-sound-on` | the section | Written: sound is on |
 | `data-pg-reels-viewer` | the `<dialog>` | The full view, built by the script; `-paused`, `-held`, `-sliding`, `-details` (phone: details open) and `-no-product` on it |
+| `data-pg-reels-flow` | a section | The flow: a strip that goes by by itself |
+| `data-pg-reels-flow-track` | in it | Scrolls sideways, goes by; `tabindex="0"` for the arrow keys |
+| `data-pg-reels-flow-list` | in the track | The cards |
+| `data-pg-reels-flow-copies` | in the track, empty | The copies are written here |
+| `data-pg-reels-flow-sound` | a button in a card | The card's sound |
+| `data-pg-reels-flow-pause` | a button | Stops and starts it — `aria-pressed` |
+| `data-pg-reels-flow-moving` | the section | Written: while it goes |
 
 ## React (Next)
 

@@ -801,3 +801,29 @@ export const reels: Reel[] = [
         ]
     }
 ];
+
+/*
+ * The flow under them: the same clips, mixed, as reels by people who love
+ * the shop. "original" is the reel on Instagram; here, its account.
+ */
+export type UgcReel = { video: string; poster: string; who: string; views: string; edge: "rose" | "sun" | "mint" | "lilac"; tilt: string };
+const ugcClip = (clip: string, who: string, views: string, edge: UgcReel["edge"], tilt: string): UgcReel => ({
+    video: `/media/${clip}.mp4`,
+    poster: `/media/${clip}-poster.jpg`,
+    who,
+    views,
+    edge,
+    tilt,
+});
+export const ugc: UgcReel[] = [
+    ugcClip("enginar-1", "enginardunyasi", "124,091", "rose", "-1.2deg"),
+    ugcClip("esarp-2", "nuverascarfs", "383,975", "lilac", "1.2deg"),
+    ugcClip("elmaci-1", "elmacioglu", "156,868", "sun", "-0.7deg"),
+    ugcClip("altin-1", "2aaltin", "156,666", "mint", "0.8deg"),
+    ugcClip("peskur-1", "peskurkuruyemis", "129,963", "rose", "-1deg"),
+    ugcClip("kaleonu-1", "sadopastirma", "1,647,714", "lilac", "0.6deg"),
+    ugcClip("esarp-4", "nuverascarfs", "241,380", "mint", "-1.2deg"),
+    ugcClip("elmaci-3", "elmacioglu", "98,412", "sun", "1.2deg"),
+    ugcClip("altin-3", "2aaltin", "312,507", "rose", "-0.7deg"),
+    ugcClip("peskur-3", "peskurkuruyemis", "187,224", "lilac", "0.8deg"),
+];

@@ -868,3 +868,247 @@ header > p {
     color: var(--bg);
     background: var(--fg);
 }
+
+/* ---------- The flow: reels by people who love the shop ---------- */
+.ugc {
+    --ugc-paper: #f8f3e8;
+    --ugc-grid: rgba(28, 23, 23, 0.05);
+    --ugc-ink: #1c1717;
+    --ugc-red: #c8352b;
+    --pg-reels-flow-width: 11rem;
+    --pg-reels-flow-gap: 1rem;
+    padding: 2.5rem 0 1.5rem;
+    color: var(--ugc-ink);
+    background-color: var(--ugc-paper);
+    background-image:
+        linear-gradient(var(--ugc-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--ugc-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+:root[data-scheme="dark"] .ugc {
+    --ugc-paper: #1a1715;
+    --ugc-grid: rgba(255, 255, 255, 0.04);
+    --ugc-ink: #f3ece2;
+    --ugc-red: #ff6b5e;
+}
+.ugc-head {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: grid;
+    gap: 1.5rem;
+}
+.ugc-kicker {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ugc-red);
+}
+.ugc h2 {
+    margin-top: 0.75rem;
+    font-size: clamp(2.25rem, 7vw, 4.75rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+}
+.ugc h2 span {
+    display: block;
+    color: var(--ugc-red);
+}
+.ugc-lede {
+    margin-top: 1.25rem;
+    font-size: 1.0625rem;
+    opacity: 0.8;
+}
+.ugc-side {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+}
+.ugc-note {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive;
+    font-size: 1.5rem;
+    color: var(--ugc-red);
+    transform: rotate(-3deg);
+}
+.ugc-note svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+.ugc-pause {
+    padding: 0.7rem 1.4rem;
+    border: 2px solid #1c1717;
+    border-radius: 0.375rem;
+    font: inherit;
+    font-weight: 700;
+    color: #1c1717;
+    background: #f9d75b;
+    box-shadow: 3px 4px 0 #1c1717;
+    cursor: pointer;
+    transition:
+        transform 0.15s,
+        box-shadow 0.15s;
+}
+.ugc-pause:active {
+    transform: translate(2px, 3px);
+    box-shadow: 1px 1px 0 #1c1717;
+}
+.ugc-pause .is-on,
+.ugc-pause[aria-pressed="true"] .is-off {
+    display: none;
+}
+.ugc-pause[aria-pressed="true"] .is-on {
+    display: inline;
+}
+.ugc-track {
+    margin-top: 1rem;
+    padding-inline: 1.25rem;
+    padding-block: 1.75rem 2rem;
+}
+.ugc-track:focus-visible {
+    outline: 2px solid var(--ugc-red);
+    outline-offset: -2px;
+}
+
+/* A card: its video in a coloured edge, a little crooked, a flat shadow. */
+.ugc-card {
+    --edge: #edc4ce;
+    position: relative;
+    display: flex;
+    border: 7px solid var(--edge);
+    border-radius: 7px;
+    background: var(--edge);
+    box-shadow: 4px 7px 0 rgba(28, 23, 23, 0.13);
+    transform: rotate(var(--tilt, 0deg));
+    color: #fff;
+}
+.ugc-card[data-edge="sun"] {
+    --edge: #f9d75b;
+}
+.ugc-card[data-edge="mint"] {
+    --edge: #c4dec9;
+}
+.ugc-card[data-edge="lilac"] {
+    --edge: #d3c7ed;
+}
+.ugc-video {
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 3px;
+    background: #000;
+}
+.ugc-video > video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.ugc-views {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 5px;
+    font-size: 0.6875rem;
+    background: rgba(20, 20, 20, 0.875);
+}
+.ugc-views b {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+.ugc-who {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+}
+.ugc-original {
+    position: absolute;
+    left: 0.9rem;
+    bottom: 4.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-underline-offset: 3px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.ugc-original svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+.ugc-sound {
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.6rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(20, 20, 20, 0.8);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+}
+.ugc-sound svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+}
+.ugc-sound .is-on,
+.ugc-sound[aria-pressed="true"] .is-off {
+    display: none;
+}
+.ugc-sound[aria-pressed="true"] .is-on {
+    display: inline;
+}
+@media (hover: hover) {
+    .ugc-pause:hover {
+        background: #ffe27a;
+    }
+    .ugc-original:hover {
+        text-decoration-thickness: 2px;
+    }
+    .ugc-sound:hover {
+        background: rgba(20, 20, 20, 0.92);
+    }
+}
+@media (min-width: 48rem) {
+    .ugc {
+        --pg-reels-flow-width: 13.75rem;
+        --pg-reels-flow-gap: 1.25rem;
+        padding-top: 4rem;
+    }
+    .ugc-head {
+        grid-template-columns: 1fr auto;
+        align-items: end;
+    }
+    .ugc-side {
+        justify-items: end;
+    }
+}
