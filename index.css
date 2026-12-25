@@ -212,37 +212,24 @@ dialog[data-pg-reels-viewer] svg {
     --gap: 1rem;
     --h: min(calc(100dvh - 2 * var(--gap) - var(--pg-reels-peek)), 56rem, calc((100vw - var(--pg-reels-panel) - 15rem) * 16 / 9));
     position: relative;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
     height: 100%;
-    /* Room at the sides: the ↑ ↓ at the window's left, the close at its
-       right. */
-    padding: var(--gap) 5rem 0;
     box-sizing: border-box;
 }
 
-/* The video and its panel side by side, touching — as a post opened on
-   Instagram — and the ‹ › outside the pair, at the video's middle: the
-   clip before, the next; none before the very first or after the very
-   last. Small and see-through; white under the mouse. */
+/* On a phone the video and the product each have their own place on the
+   screen; on a computer they stand side by side (at the end). */
 [data-pg-reels-pair] {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    flex: none;
-    margin-inline: 2.5rem;
+    display: contents;
 }
-[data-pg-reels-column] {
-    position: relative;
-    flex: none;
-}
+/* The ‹ › on a computer, outside the pair, at the video's middle: the clip
+   before, the next; none before the very first or after the very last.
+   Small and see-through; white under the mouse. */
 dialog[data-pg-reels-viewer] [data-pg-reels-view-side] {
     position: absolute;
     z-index: 2;
     top: calc(var(--h) / 2);
     translate: 0 -50%;
-    display: grid;
+    display: none;
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
@@ -273,25 +260,13 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-side] svg {
     height: 1rem;
     stroke-width: 2.5;
 }
-/* Where they touch, no corners: the video's and the next one's right,
-   the panel's left. */
-@media (min-width: 64rem) {
-    [data-pg-reels-pair] [data-pg-reels-screen],
-    [data-pg-reels-pair] [data-pg-reels-view-peek] {
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
-    }
-    [data-pg-reels-pair] [data-pg-reels-panel] {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-    }
-}
-
-/* The video, the group before it out of sight above, the next one's top
-   under it: a feed that a finger drags, or the ↑ ↓ slide, by a video and
-   its gap. */
+/* The video, filling the screen, the group before it out of sight above, the
+   next under it: a feed that a finger drags, or the ↑ ↓ slide, by a video
+   and its gap. */
 [data-pg-reels-feed] {
-    position: relative;
+    --gap: 0px;
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
     gap: var(--gap);
@@ -299,13 +274,12 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-side] svg {
     touch-action: none;
 }
 
-/* The screen holds the shape — 9:16 — and the clip fills it. */
+/* The screen holds the shape — the window's, or 9:16 — and the clip fills
+   it. */
 [data-pg-reels-screen] {
-    position: relative;
+    position: absolute;
+    inset: 0;
     flex: none;
-    height: var(--h);
-    aspect-ratio: var(--pg-reels-ratio, 9 / 16);
-    border-radius: 0.75rem;
     overflow: hidden;
     background: #000;
     isolation: isolate;
@@ -329,27 +303,28 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-side] svg {
     pointer-events: auto;
 }
 
-/* The groups above and under the video: their first clip, dimmed. The
-   one under it shows its top, and pressed is the next; the one above waits
-   out of sight. Dragged or sliding, both light up. */
+/* The groups above and under the video: their first clip, out of sight
+   until the video is dragged or slides. On a computer the one under it
+   shows its top, and pressed is the next. */
 [data-pg-reels-view-peek] {
-    position: relative;
+    position: absolute;
+    left: 0;
+    right: 0;
     flex: none;
     width: 100%;
-    aspect-ratio: var(--pg-reels-ratio, 9 / 16);
+    height: 100%;
     padding: 0;
     border: 0;
-    border-radius: 0.75rem;
     overflow: hidden;
     background: #000;
     color: #fff;
     cursor: pointer;
 }
 [data-pg-reels-view-peek="before"] {
-    position: absolute;
-    left: 0;
-    right: 0;
     bottom: calc(100% + var(--gap));
+}
+[data-pg-reels-view-peek="after"] {
+    top: 100%;
 }
 [data-pg-reels-view-peek][hidden] {
     display: block;
@@ -391,7 +366,7 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-side] svg {
 [data-pg-reels-view-top] {
     position: absolute;
     inset: 0 0 auto;
-    padding: 0.75rem 0.75rem 2rem;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 2rem;
     background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
     pointer-events: none;
     transition: opacity 0.2s;
@@ -472,25 +447,26 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-side] svg {
     display: block;
 }
 
-/* ↑ ↓: the group before, the next — at the window's left, at the video's
-   middle, round and grey, their name on their right under the mouse. */
+/* ↑ ↓, on a computer: the group before, the next — at the window's left, at
+   the video's middle, round and grey, their name on their right under the mouse. */
 [data-pg-reels-view-steps] {
     position: absolute;
     left: 1.25rem;
     top: calc(var(--gap) + var(--h) / 2);
     translate: 0 -50%;
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: 1rem;
 }
 
-/* A second close at the window's top right, a plain ✕ as on Instagram. */
+/* A second close at a computer's window's top right, a plain ✕ as on
+   Instagram. On a phone the video's own close is the one. */
 dialog[data-pg-reels-viewer] [data-pg-reels-close] {
     position: absolute;
     z-index: 3;
     top: 0.75rem;
     right: 0.75rem;
-    display: grid;
+    display: none;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
@@ -554,29 +530,57 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-steps] svg {
     }
 }
 
-/* The product: a panel beside the video, as tall as it — a head with the product's
-   name (the template's data-pg-reels-title) and the close, a line under
-   it, the rest of the template under that, scrolling. A long name goes
-   onto a second line; the close stays at the top. */
+/* The product: a band at the screen's foot, as on the card — its content
+   centred and no wider than 40rem — and the button that opens its details,
+   above the band on the right. On a computer, a panel beside the video. */
 [data-pg-reels-panel] {
-    position: relative;
+    position: absolute;
+    inset: auto 0 0;
     z-index: 1;
-    display: flex;
-    flex-direction: column;
     flex: none;
     box-sizing: border-box;
-    width: var(--pg-reels-panel);
-    height: var(--h);
-    border-radius: 0.75rem;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
     background: #fff;
     color: #111;
-    overflow: hidden;
 }
 [data-pg-reels-no-product] [data-pg-reels-panel] {
-    visibility: hidden;
+    display: none;
 }
-[data-pg-reels-panel-head] {
+[data-pg-reels-panel] > * {
+    max-width: 40rem;
+    margin-inline: auto;
+}
+[data-pg-reels-panel-band] {
+    position: relative;
+}
+[data-pg-reels-panel-toggle] {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 1.25rem);
     display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff !important;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+[data-pg-reels-panel-toggle] svg {
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.2s;
+}
+[data-pg-reels-details] [data-pg-reels-panel-toggle] svg {
+    transform: rotate(180deg);
+}
+/* A computer's panel only: the product's name and the close. A long name
+   goes onto a second line; the close stays at the top. */
+[data-pg-reels-panel-head] {
+    display: none;
     align-items: flex-start;
     gap: 0.75rem;
     flex: none;
@@ -589,14 +593,20 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-steps] svg {
     align-self: center;
     min-height: 1.5rem;
 }
+/* The rest of the template, scrolling — a finger, a wheel — with no bar
+   showing. */
 [data-pg-reels-panel-detail] {
+    display: none;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 1.25rem;
     overflow: auto;
     overscroll-behavior: contain;
-    /* It scrolls — a finger, a wheel — with no bar showing. */
     scrollbar-width: none;
+}
+[data-pg-reels-details] [data-pg-reels-panel-detail] {
+    display: block;
+    max-height: 55dvh;
+    margin-top: 0.75rem;
 }
 [data-pg-reels-panel-detail]::-webkit-scrollbar {
     display: none;
@@ -605,141 +615,109 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-steps] svg {
 [data-pg-reels-panel] [data-pg-reels-gallery]:not([data-pg-reels-current]) {
     display: none;
 }
-
-/* The foot: the template's data-pg-reels-foot — the link to the product
-   — always in sight under what scrolls, a line above it. */
+/* The foot: the template's data-pg-reels-foot — the link to the product —
+   under the details, with them only. */
 [data-pg-reels-panel-foot] {
+    display: none;
     flex: none;
-    padding: 1rem 1.25rem;
-    border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    padding: 0.75rem 0 0;
 }
-[data-pg-reels-panel-foot]:empty {
-    display: none;
-}
-[data-pg-reels-panel-band] {
-    display: none;
+[data-pg-reels-details] [data-pg-reels-panel-foot]:not(:empty) {
+    display: block;
 }
 
-/* ---------- Below 1024px (Tailwind's lg): the video fills the screen ----------
-   A phone, a tablet, a narrow window. The groups above and under it wait
-   out of sight, full size, for the finger; the product is a band at the
-   foot, its content centred and no wider than 40rem. */
-@media (max-width: 63.99rem) {
+/* ---------- From 1024px (Tailwind's lg): the video and its panel ----------
+   Side by side, touching — as a post opened on Instagram — the panel as
+   tall as the video: a head, a line under it, the details scrolling, the
+   foot always in sight under them. */
+@media (min-width: 64rem) {
     [data-pg-reels-stage] {
-        display: block;
-        padding: 0;
-    }
-    /* The video fills the window: its own close is the one. */
-    dialog[data-pg-reels-viewer] [data-pg-reels-close] {
-        display: none;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        /* Room at the sides: the ↑ ↓ at the window's left, the close at its
+           right. */
+        padding: var(--gap) 5rem 0;
     }
     [data-pg-reels-pair] {
-        display: contents;
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        flex: none;
+        margin-inline: 2.5rem;
     }
     [data-pg-reels-column] {
-        position: static;
+        position: relative;
+        flex: none;
     }
-    dialog[data-pg-reels-viewer] [data-pg-reels-view-side] {
-        display: none;
+    dialog[data-pg-reels-viewer] [data-pg-reels-view-side],
+    dialog[data-pg-reels-viewer] [data-pg-reels-close] {
+        display: grid;
+    }
+    [data-pg-reels-view-steps] {
+        display: flex;
     }
     [data-pg-reels-feed] {
-        position: absolute;
-        inset: 0;
-        --gap: 0px;
+        --gap: inherit;
+        position: relative;
+        inset: auto;
     }
+    /* Where the video and the panel touch, no corners. */
     [data-pg-reels-screen] {
-        position: absolute;
-        inset: 0;
+        position: relative;
+        inset: auto;
+        height: var(--h);
+        aspect-ratio: var(--pg-reels-ratio, 9 / 16);
+        border-radius: 0.75rem 0 0 0.75rem;
+    }
+    [data-pg-reels-view-peek] {
         height: auto;
-        aspect-ratio: auto;
-        border-radius: 0;
-    }
-    [data-pg-reels-view-peek],
-    [data-pg-reels-view-peek="before"] {
-        position: absolute;
-        left: 0;
-        right: 0;
-        height: 100%;
-        aspect-ratio: auto;
-        border-radius: 0;
-    }
-    [data-pg-reels-view-peek="before"] {
-        bottom: 100%;
+        aspect-ratio: var(--pg-reels-ratio, 9 / 16);
+        border-radius: 0.75rem 0 0 0.75rem;
     }
     [data-pg-reels-view-peek="after"] {
-        top: 100%;
+        position: relative;
+        inset: auto;
     }
     [data-pg-reels-view-top] {
-        padding-top: max(0.75rem, env(safe-area-inset-top));
+        padding-top: 0.75rem;
     }
-    [data-pg-reels-view-steps],
-    [data-pg-reels-panel-head] {
-        display: none;
-    }
-
-    /* The band at the foot: the product as on the card, and the button
-       that opens its details, above the band on the right. */
     [data-pg-reels-panel] {
-        position: absolute;
-        inset: auto 0 0;
-        display: block;
-        width: auto;
-        height: auto;
-        padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
-        border-radius: 1rem 1rem 0 0;
-        overflow: visible;
+        position: relative;
+        inset: auto;
+        display: flex;
+        flex-direction: column;
+        width: var(--pg-reels-panel);
+        height: var(--h);
+        padding: 0;
+        border-radius: 0 0.75rem 0.75rem 0;
+        overflow: hidden;
     }
     [data-pg-reels-no-product] [data-pg-reels-panel] {
-        display: none;
+        display: flex;
+        visibility: hidden;
     }
     [data-pg-reels-panel] > * {
-        max-width: 40rem;
-        margin-inline: auto;
+        max-width: none;
+        margin-inline: 0;
     }
     [data-pg-reels-panel-band] {
-        display: block;
-        position: relative;
-    }
-    [data-pg-reels-panel-toggle] {
-        position: absolute;
-        right: 0;
-        bottom: calc(100% + 1.25rem);
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0.375rem 0.75rem;
-        border: 0;
-        border-radius: 999px;
-        background: rgb(0 0 0 / 0.55);
-        color: #fff !important;
-        font-size: 0.8125rem;
-        cursor: pointer;
-    }
-    [data-pg-reels-panel-toggle] svg {
-        width: 1rem;
-        height: 1rem;
-        transition: transform 0.2s;
-    }
-    [data-pg-reels-details] [data-pg-reels-panel-toggle] svg {
-        transform: rotate(180deg);
-    }
-    [data-pg-reels-panel-detail] {
         display: none;
-        padding: 0;
     }
+    [data-pg-reels-panel-head] {
+        display: flex;
+    }
+    [data-pg-reels-panel-detail],
     [data-pg-reels-details] [data-pg-reels-panel-detail] {
         display: block;
-        max-height: 55dvh;
-        margin-top: 0.75rem;
+        max-height: none;
+        margin-top: 0;
+        padding: 1.25rem;
     }
-    /* The foot: with the details only, under them. */
-    [data-pg-reels-panel-foot] {
-        display: none;
-        padding: 0.75rem 0 0;
-        border: 0;
-    }
-    [data-pg-reels-details] [data-pg-reels-panel-foot]:not(:empty) {
+    [data-pg-reels-panel-foot]:not(:empty) {
         display: block;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     }
 }
 

@@ -86,6 +86,11 @@
  * on the group that plays; aria-current on its bar, data-pg-reels-done on
  * the bars before it, and --pg-reels-progress (0 to 1) on the bar playing.
  *
+ * Loading: a clip — on a card, in the full view — or a flow's card whose
+ * video is to play and is not there yet has data-pg-reels-loading, until it
+ * plays: for a shine over its cover, say. Once a clip is there, the next
+ * one's pictures and video load, its product's picture too.
+ *
  * Seen: a group whose every clip has been shown in the full view is seen —
  * data-pg-reels-seen="true" on it ("false" before), for its ring to go
  * pale as stories' do; for --pg-reels-seen-for (24h by default), then
@@ -150,6 +155,7 @@ const PRICE = "data-pg-reels-price";
 const SEEN = "data-pg-reels-seen";
 const SEEN_KEY = "pg-reels-seen";
 const SLIDING = "data-pg-reels-sliding";
+const LOADING = "data-pg-reels-loading";
 
 /* A finger this far up or down, more than across: the video follows it. */
 const DRAG_PX = 10;
@@ -206,6 +212,112 @@ function pictureTime(g: Group, clip: HTMLElement): number {
 
 let sound = false;
 
+/* ---------- Pictures of more than one file ---------- */
+
+/* A <picture> with sources, or a srcset: the browser chooses the file, and
+   src alone says nothing about it. */
+const sourcesOf = (img: HTMLImageElement): HTMLSourceElement[] =>
+    img.parentElement instanceof HTMLPictureElement ? [...img.parentElement.querySelectorAll("source")] : [];
+const hasChoice = (img: HTMLImageElement): boolean => img.hasAttribute("srcset") || sourcesOf(img).some((x) => x.hasAttribute("srcset"));
+
+/* The big picture now shows the one of a small one: `src` alone, or, with
+   none, the small one's own — its sources and srcset too, at the big one's
+   own sizes. */
+function showBig(big: HTMLImageElement, src: string | null, from: HTMLImageElement | null): void {
+    if (hasChoice(big)) {
+        const own = sourcesOf(big);
+        const sizes = big.getAttribute("sizes") ?? own[0]?.getAttribute("sizes") ?? null;
+        own.forEach((x) => x.remove());
+        big.removeAttribute("srcset");
+        if (!src && from) {
+            if (big.parentElement instanceof HTMLPictureElement) {
+                big.before(
+                    ...sourcesOf(from).map((x) => {
+                        const copy = x.cloneNode() as HTMLSourceElement;
+                        if (sizes) copy.setAttribute("sizes", sizes);
+                        else copy.removeAttribute("sizes");
+                        return copy;
+                    }),
+                );
+            }
+            const srcset = from.getAttribute("srcset");
+            if (srcset) big.setAttribute("srcset", srcset);
+        }
+    }
+    const file = src || from?.src;
+    if (file) big.src = file;
+}
+
+/* ---------- A video on its way ---------- */
+
+/* The next clip's video ahead of its turn: its start, enough to play at once.
+   The whole of it ("auto") would keep a connection — over HTTP/1.1 a browser
+   has six to a host — and pictures would wait behind. */
+const AHEAD = "metadata";
+
+/* Stopped short in the middle, it is loading only after this long. */
+const STALL_MS = 300;
+
+/* data-pg-reels-loading, on the clip or the flow's card: from the moment its
+   video is to play until it does. The browser's own events say so, on the
+   page and in the full view alike. */
+function startLoading(): () => void {
+    const timers = new Map<HTMLVideoElement, ReturnType<typeof setTimeout>>();
+    const holderOf = (v: HTMLVideoElement): Element | null => v.closest(`[${CLIP}], [${FLOW_LIST}] > *, [${FLOW_COPIES}] > *`);
+    const onWaiting = (event: Event): void => {
+        const v = event.target;
+        if (!(v instanceof HTMLVideoElement) || timers.has(v)) return;
+        const holder = holderOf(v);
+        if (!holder || v.paused) return;
+        // No frame yet: at once. One is showing — a stall, a loop's turn.
+        if (v.readyState < 2) return holder.setAttribute(LOADING, "");
+        timers.set(
+            v,
+            setTimeout(() => {
+                timers.delete(v);
+                if (!v.paused && v.readyState < 3) holder.setAttribute(LOADING, "");
+            }, STALL_MS),
+        );
+    };
+    const onOver = (event: Event): void => {
+        const v = event.target;
+        if (!(v instanceof HTMLVideoElement)) return;
+        clearTimeout(timers.get(v));
+        timers.delete(v);
+        holderOf(v)?.removeAttribute(LOADING);
+    };
+    const over = ["playing", "pause", "error"];
+    document.addEventListener("waiting", onWaiting, true);
+    over.forEach((name) => document.addEventListener(name, onOver, true));
+    return () => {
+        document.removeEventListener("waiting", onWaiting, true);
+        over.forEach((name) => document.removeEventListener(name, onOver, true));
+        timers.forEach((t) => clearTimeout(t));
+        document.querySelectorAll(`[${LOADING}]`).forEach((el) => el.removeAttribute(LOADING));
+    };
+}
+
+/* `run` once this picture or video is there — a video: enough of it to play
+   to its end — or could not be; at once with neither. */
+function onceThere(media: HTMLImageElement | HTMLVideoElement | null, run: () => void): void {
+    const video = media instanceof HTMLVideoElement;
+    if (!media || (video ? !!media.error || media.readyState === 4 : media.complete)) return run();
+    const events = [video ? "canplaythrough" : "load", "error"];
+    const done = (): void => {
+        events.forEach((name) => media.removeEventListener(name, done));
+        run();
+    };
+    events.forEach((name) => media.addEventListener(name, done));
+}
+
+/* Lazy pictures that load now — not a clip's or a product's details: they
+   load when the full view shows them. */
+function loadPictures(el: Element | undefined): void {
+    el?.querySelectorAll("img").forEach((img) => {
+        if (!img.closest(`[${DETAIL}]`)) img.loading = "eager";
+    });
+}
+
 /* ---------- Copies for the full view ---------- */
 
 /* A copy of the site's markup for the full view: no ids — they stay
@@ -214,7 +326,7 @@ function copyOf(el: Element): HTMLElement {
     const copy = el.cloneNode(true) as HTMLElement;
     [copy, ...copy.querySelectorAll<HTMLElement>("*")].forEach((x) => {
         x.removeAttribute("id");
-        [CURRENT, PLAYING, DONE].forEach((name) => x.removeAttribute(name));
+        [CURRENT, PLAYING, DONE, LOADING].forEach((name) => x.removeAttribute(name));
     });
     copy.querySelectorAll(`[${DETAIL}]`).forEach((t) => t.remove());
     return copy;
@@ -278,6 +390,14 @@ function show(g: Group, i: number): void {
         }
     }
     g.at = ((i % n) + n) % n;
+    // A clip gone past before it was there: no longer loaded, so the one
+    // shown does not wait behind it.
+    g.clips.forEach((c, k) => {
+        const v = videoOf(c);
+        if (k === g.at || !v || v.preload === "none" || v.readyState === 4) return;
+        v.preload = "none";
+        v.load();
+    });
     g.shown = 0;
     g.since = performance.now();
     g.clips.forEach((c, k) => c.toggleAttribute(CURRENT, k === g.at));
@@ -450,6 +570,7 @@ type Flow = {
     root: HTMLElement;
     track: HTMLElement;
     list: HTMLElement;
+    items: Element[];
     copies: HTMLElement;
     pos: number;
     cycle: number;
@@ -524,6 +645,7 @@ function startFlows(): { stop: () => void; refresh: () => void } {
             items.forEach((item) => {
                 const copy = item.cloneNode(true) as HTMLElement;
                 copy.removeAttribute("id");
+                copy.removeAttribute(LOADING);
                 copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
                 copy.setAttribute("aria-hidden", "true");
                 copy.querySelectorAll<HTMLElement>("a, button, [tabindex]").forEach((el) => (el.tabIndex = -1));
@@ -616,14 +738,25 @@ function startFlows(): { stop: () => void; refresh: () => void } {
         const list = track?.querySelector<HTMLElement>(`[${FLOW_LIST}]`);
         const copies = track?.querySelector<HTMLElement>(`[${FLOW_COPIES}]`);
         if (!track || !list || !copies) return;
-        const f: Flow = { root, track, list, copies, pos: track.scrollLeft, cycle: 0, last: 0, paused: false, hovered: false, touching: false, restUntil: 0, inView: !roots, audible: null, seen: new Set(), moving: false };
+        const f: Flow = { root, track, list, items: [], copies, pos: track.scrollLeft, cycle: 0, last: 0, paused: false, hovered: false, touching: false, restUntil: 0, inView: !roots, audible: null, seen: new Set(), moving: false };
         flows.set(root, f);
         copies.setAttribute("aria-hidden", "true");
         root.querySelectorAll(`[${FLOW_PAUSE}]`).forEach((b) => b.setAttribute("aria-pressed", "false"));
-        quiet(f);
-        [...list.children].forEach((c) => sights?.observe(c));
         roots?.observe(root);
         sizes.observe(track);
+        relist(f);
+    };
+    // Its cards, those the site has written now: watched, and copied anew.
+    const relist = (f: Flow): void => {
+        cards(f).concat(f.items as HTMLElement[]).forEach((c) => {
+            sights?.unobserve(c);
+            f.seen.delete(c);
+        });
+        f.copies.replaceChildren();
+        f.items = [...f.list.children];
+        f.cycle = 0;
+        quiet(f);
+        f.items.forEach((c) => sights?.observe(c));
         fill(f);
         run();
     };
@@ -637,7 +770,8 @@ function startFlows(): { stop: () => void; refresh: () => void } {
     };
     const look = (): void => {
         flows.forEach((f) => {
-            if (!f.root.isConnected) unset(f);
+            if (!f.root.isConnected || !f.track.contains(f.list) || !f.track.contains(f.copies)) unset(f);
+            else if (f.items.length !== f.list.children.length || f.items.some((x, i) => x !== f.list.children[i])) relist(f);
         });
         document.querySelectorAll<HTMLElement>(`[${FLOW}]`).forEach(set);
     };
@@ -733,7 +867,10 @@ function startFlows(): { stop: () => void; refresh: () => void } {
     });
 
     const mo = new MutationObserver((records) => {
-        if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && (n.matches(`[${FLOW}]`) || !!n.querySelector(`[${FLOW}]`))))) look();
+        // A flow, its list, or a card of the list: put on the page, or taken
+        // away. (The copies are this file's own.)
+        const parts = `[${FLOW}], [${FLOW_LIST}]`;
+        if (records.some((r) => (r.target as Element).matches(`[${FLOW_LIST}]`) || [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && (n.matches(parts) || !!n.querySelector(parts))))) look();
     });
     mo.observe(document.body, { childList: true, subtree: true });
 
@@ -794,6 +931,7 @@ export function initReels(): () => void {
     const groups = new Map<HTMLElement, Group>();
     // The strips that go by by themselves: their own.
     const flow = startFlows();
+    const stopLoading = startLoading();
     // The sound taken by something else — a strip's card, a site's player.
     const onSoundTaken = (event: Event): void => {
         const source = (event as CustomEvent<{ source: Element }>).detail?.source;
@@ -877,6 +1015,16 @@ export function initReels(): () => void {
             v.preload = "auto";
             v.play().catch(() => {});
         }
+        // This clip there: the next one, while it plays.
+        const at = g.at;
+        onceThere(v ?? clip?.querySelector("img") ?? null, () => {
+            if (live !== self || view.open || g.at !== at || !playing.has(g) || g.clips.length < 2) return;
+            const to = (at + 1) % g.clips.length;
+            loadPictures(g.clips[to]);
+            loadPictures(g.products[to]);
+            const ahead = videoOf(g.clips[to]);
+            if (ahead) ahead.preload = AHEAD;
+        });
         tick();
     };
     const stop = (g: Group): void => {
@@ -1137,9 +1285,15 @@ export function initReels(): () => void {
     const current = (): Group => view.list[view.gi];
     let headOf: Group | null = null;
 
-    // A clip's still: a video's poster, or the picture itself.
-    const stillOf = (clip: HTMLElement | undefined): string =>
-        clip?.querySelector("video")?.getAttribute("poster") || clip?.querySelector("img")?.getAttribute("src") || "";
+    // A clip's still: a video's poster, or its picture — of several files,
+    // the one the browser chose; none chosen yet, none.
+    const stillOf = (clip: HTMLElement | undefined): string => {
+        const poster = clip?.querySelector("video")?.getAttribute("poster");
+        if (poster) return poster;
+        const img = clip?.querySelector("img");
+        if (!img) return "";
+        return hasChoice(img) ? img.currentSrc : img.getAttribute("src") || "";
+    };
     // The stills shown next — the groups beside the one shown, the ones
     // beside those, the clip after this one — fetched and decoded ahead: a
     // group sliding in, the one coming in under it, the next clip, are
@@ -1147,6 +1301,9 @@ export function initReels(): () => void {
     const warmed = new Set<string>();
     const warm = (clip: HTMLElement | undefined): void => {
         const src = stillOf(clip);
+        // A lazy picture of several files, not come to yet: the page's own
+        // loads now — the file its copy here will show.
+        if (!src) clip?.querySelector("img")?.setAttribute("loading", "eager");
         if (!src || warmed.has(src)) return;
         warmed.add(src);
         const img = new Image();
@@ -1158,6 +1315,38 @@ export function initReels(): () => void {
     const backed = (holder: HTMLElement, clip: HTMLElement | undefined): void => {
         const src = stillOf(clip);
         holder.style.background = src ? `#000 url(${JSON.stringify(src)}) center / cover no-repeat` : "";
+    };
+
+    // The clip after the one shown — the next group's first, after the last —
+    // made ready once the one shown is there: its video loads off the page.
+    let ahead: { clip: HTMLElement; copy: HTMLElement } | null = null;
+    // A copy's video, done with: what is left of it is not loaded.
+    const letVideoGo = (v: HTMLVideoElement | null): void => {
+        if (!v) return;
+        v.removeAttribute("src");
+        v.querySelectorAll("source").forEach((x) => x.remove());
+        v.load();
+    };
+    const dropAhead = (): void => {
+        const copy = ahead?.copy;
+        ahead = null;
+        letVideoGo(videoOf(copy));
+    };
+    const readyNext = (): void => {
+        const g = current();
+        const clip = g.clips[view.ci + 1] ?? view.list[view.gi + 1]?.clips[0];
+        const product = g.clips[view.ci + 1] ? g.products[view.ci + 1] : view.list[view.gi + 1]?.products[0];
+        if (!clip || ahead?.clip === clip) return;
+        dropAhead();
+        loadPictures(clip);
+        loadPictures(product);
+        const copy = copyOf(clip);
+        const v = videoOf(copy);
+        if (!v) return;
+        v.muted = true;
+        v.preload = AHEAD;
+        v.load();
+        ahead = { clip, copy };
     };
 
     // A group's first clip, for the video above or under the one shown:
@@ -1179,7 +1368,8 @@ export function initReels(): () => void {
         const g = current();
         const n = g.clips.length;
         const clip = g.clips[view.ci];
-        viewVideo()?.pause();
+        const was = viewVideo();
+        was?.pause();
 
         const head = g.el.querySelector(`[${HEAD}]`);
         part("view-head").replaceChildren(...(head ? [copyOf(head)] : []));
@@ -1215,7 +1405,11 @@ export function initReels(): () => void {
         );
         viewBars.hidden = n < 2;
 
-        const copy = copyOf(clip);
+        // The one made ready, if this is it.
+        const ready = ahead?.clip === clip ? ahead.copy : null;
+        if (ready) ahead = null;
+        else dropAhead();
+        const copy = ready ?? copyOf(clip);
         const v = copy.querySelector("video");
         if (v) {
             v.muted = !sound;
@@ -1224,6 +1418,7 @@ export function initReels(): () => void {
         }
         backed(media, clip);
         media.replaceChildren(copy);
+        letVideoGo(was);
         peekOf(before, view.list[view.gi - 1]);
         peekOf(after, view.list[view.gi + 1]);
         [-2, -1, 1, 2].forEach((d) => warm(view.list[view.gi + d]?.clips[0]));
@@ -1263,6 +1458,9 @@ export function initReels(): () => void {
         view.shown = 0;
         view.since = performance.now();
         playView();
+        onceThere(v ?? copy.querySelector("img"), () => {
+            if (live === self && view.open && copy.isConnected) readyNext();
+        });
     };
 
     const playView = (): void => {
@@ -1439,6 +1637,7 @@ export function initReels(): () => void {
         sound = false;
         owner = null;
         if (dialog.open) dialog.close();
+        dropAhead();
         media.replaceChildren();
         if (view.pushed && !byBack) history.back();
         view.pushed = false;
@@ -1486,8 +1685,7 @@ export function initReels(): () => void {
         if (thumb) {
             const detail = thumb.closest(`[${GALLERY}]`) ?? thumb.closest("[data-pg-reels-panel-detail]");
             const big = detail?.querySelector<HTMLImageElement>(`[${BIG}] img, img[${BIG}]`);
-            const src = thumb.getAttribute(THUMB) || thumb.querySelector("img")?.src;
-            if (big && src) big.src = src;
+            if (big) showBig(big, thumb.getAttribute(THUMB), thumb.querySelector("img"));
             detail?.querySelectorAll(`[${THUMB}]`).forEach((x) => x.toggleAttribute(CURRENT, x === thumb));
             thumb.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced() ? "instant" : "smooth" });
         }
@@ -1667,6 +1865,7 @@ export function initReels(): () => void {
         document.removeEventListener("visibilitychange", onHidden);
         document.removeEventListener(SOUND_EVENT, onSoundTaken);
         flow.stop();
+        stopLoading();
         if (frame) cancelAnimationFrame(frame);
         stopAll();
         removeEventListener("popstate", onPop);

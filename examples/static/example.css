@@ -76,32 +76,41 @@ header > p {
     object-fit: cover;
 }
 
-/* The section: the strip between its arrows. */
+/* The section. On a phone: one card and half the next, the strip to the
+   screen's edges — the page's side padding inside it, so the first card
+   starts in line with the text and the next runs off the edge. */
 .reels {
     position: relative;
-    --pg-reels-show: 4;
-    --pg-reels-gap: 1rem;
+    --pg-reels-show: 1.5;
+    --pg-reels-gap: 0.75rem;
 }
-/* On a phone: one card and half the next, the strip to the
-   screen's edges — the page's side padding inside it, so the
-   first card starts in line with the text and the next runs
-   off the edge. */
-@media (max-width: 47.99rem) {
+[data-pg-reels-strip] {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    scroll-padding-inline: 1.25rem;
+}
+/* From 48rem: three, between the arrows; from 64rem, four. */
+@media (min-width: 48rem) {
     .reels {
-        --pg-reels-show: 1.5;
-        --pg-reels-gap: 0.75rem;
+        --pg-reels-show: 3;
+        --pg-reels-gap: 1rem;
     }
     [data-pg-reels-strip] {
-        margin-inline: -1.25rem;
-        padding-inline: 1.25rem;
-        scroll-padding-inline: 1.25rem;
+        margin-inline: 0;
+        padding-inline: 0;
+        scroll-padding-inline: 0;
+    }
+}
+@media (min-width: 64rem) {
+    .reels {
+        --pg-reels-show: 4;
     }
 }
 .arrow {
     position: absolute;
     top: calc(50% - 4rem);
     z-index: 2;
-    display: grid;
+    display: none;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
@@ -144,9 +153,9 @@ header > p {
     opacity: 0;
     pointer-events: none;
 }
-@media (max-width: 47.99rem) {
+@media (min-width: 48rem) {
     .arrow {
-        display: none;
+        display: grid;
     }
 }
 
@@ -235,10 +244,16 @@ header > p {
     align-items: center;
     gap: 0.5rem 0.75rem;
 }
+/* On a phone its name stands over the choices; from 48rem beside them. */
 .settings > div > span {
-    min-width: 8.5rem;
+    flex: 0 0 100%;
     font-size: 0.8125rem;
     color: var(--muted);
+}
+@media (min-width: 48rem) {
+    .settings > div > span {
+        flex: 0 0 8.5rem;
+    }
 }
 .choices {
     display: inline-flex;
@@ -551,8 +566,22 @@ header > p {
     position: static;
     max-width: none;
 }
+/* On a phone the caption stands above the band, clear of its Details. */
 [data-pg-reels-viewer] [data-pg-reels-clip] figcaption {
-    bottom: 1.5rem;
+    right: 7rem;
+    bottom: calc(var(--pg-reels-band, 0px) + 1rem);
+}
+@media (min-width: 64rem) {
+    [data-pg-reels-viewer] [data-pg-reels-clip] figcaption {
+        right: 1rem;
+        bottom: 1.5rem;
+    }
+}
+/* The band is the card's product, without its own border. */
+[data-pg-reels-viewer] [data-pg-reels-panel] [data-pg-reels-product] {
+    padding: 0;
+    border: 0;
+    background: none;
 }
 [data-pg-reels-viewer] [data-pg-reels-panel] {
     background: var(--surface);
@@ -825,21 +854,6 @@ header > p {
     }
     .detail-go:hover .go-arrow {
         translate: 0.25rem 0;
-    }
-}
-/* Below 1024px (the full view's phone layout): the band is the
-   card's product; the panel is already the band, so the
-   product's own border goes. */
-@media (max-width: 63.99rem) {
-    [data-pg-reels-viewer] [data-pg-reels-panel] [data-pg-reels-product] {
-        padding: 0;
-        border: 0;
-        background: none;
-    }
-    /* The caption above the band, clear of its Details. */
-    [data-pg-reels-viewer] [data-pg-reels-clip] figcaption {
-        right: 7rem;
-        bottom: calc(var(--pg-reels-band, 0px) + 1rem);
     }
 }
 /* The colour-scheme switch. */

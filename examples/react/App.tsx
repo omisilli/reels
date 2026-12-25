@@ -23,8 +23,12 @@ export function App() {
                 <header>
                     <h1>From our feed</h1>
                     <p>
-                        The React example: the same six groups as the static one, rendered from data. Every card in
-                        sight plays, muted; press a card for the full view.
+                        Each card is a group of clips, each clip with its own product. Every card in sight plays, muted —
+                        its clips one after another, the bars under it filling; press a bar for that clip. The product
+                        under the card is the playing clip&apos;s. Press the card, or its corner button, for the full
+                        view: up and down between the groups — drag the video, or the arrows — left and right within
+                        one, the product beside it; on a phone, under it. A group whose every clip has been seen in the
+                        full view has its ring go pale — remembered in this browser for a day (?seen-for=1h, ?seen=off).
                     </p>
                     <p>
                         Under it, the flow: the clips again, mixed, as reels by people who love the shop — going by by

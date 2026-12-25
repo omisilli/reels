@@ -181,6 +181,23 @@ script later, they are `initReels()`'s alone. In React no script is
 needed: start the package in a layout effect (below), which runs before
 the page is drawn.
 
+## A video on its way
+
+Clips change by themselves, and by a press on a bar — quickly, sometimes, and
+faster than a slow line brings them. Two things then:
+
+- **`data-pg-reels-loading`** is written on the clip — on its card, and in the
+  full view — and on a flow's card, from the moment its video is to play until
+  it plays. It comes back if the video stops short for more than 0.3 seconds. The
+  package only says so; what shows is the site's: a shine over the cover, a
+  spinner. The example with [our `skeleton`](#in-practice-with-our-other-packages)
+  has the shine.
+- **The next clip is made ready** once the one playing is there: its cover, its
+  product's picture and the start of its video — enough to play at once. In the
+  full view too, where after a group's last clip it is the next group's first.
+  A clip gone past before it was there is no longer loaded, so the one shown
+  does not wait behind it.
+
 ## The full view
 
 A `<dialog>` the package builds on `<body>` — its own buttons and icons;
@@ -225,7 +242,11 @@ in it, copies of the site's markup: the clip, the group's
   The template is the product's `data-pg-reels-detail`, the site's markup: a
   `data-pg-reels-thumb` pressed puts its picture (the attribute's value, or
   its own `<img>`) into `data-pg-reels-big`, and is
-  `data-pg-reels-current`. Below 1024px (Tailwind's `lg`) — a phone, a
+  `data-pg-reels-current`. The big one can be a `<picture>`, or have a
+  `srcset`: leave the attribute's value empty, and the small one's own
+  sources and `srcset` go into it, at the big one's `sizes` — so write the
+  same files on both, each at its own `sizes`. With a value it shows that one
+  file. Below 1024px (Tailwind's `lg`) — a phone, a
   tablet, a narrow window — the video fills the screen; the
   product, as on the card, is a band at its foot, and a Details button
   above the band's right opens the template under it. A clip without a
@@ -289,6 +310,9 @@ original and a sound button. `initReels()` runs it too.
   the empty `data-pg-reels-flow-copies`, `aria-hidden`, nothing in them
   focusable — follow it, as many as the width needs; past a turn it is back
   at the same cards, unseen.
+- **A list that comes later** — empty until the server answers, a card added
+  or taken away — is taken up as it changes: copied anew, and set going.
+  Paused before it came, it stays still.
 - **By hand** too: a finger, a sideways wheel, ← and → on the focused
   track.
 - **It stands still** while the mouse is over it, a finger is on it, the
@@ -352,18 +376,19 @@ and videos: the box has the shape, what is inside is 100% of it.
 | `data-pg-reels-variant`, `-variant-price`, `-variant-href` | buttons in the template | A variant: chosen, its gallery, price and link |
 | `data-pg-reels-gallery` | in the template | A variant's pictures: shown while its variant is chosen |
 | `data-pg-reels-price` | in the template | The price, written with the chosen variant's |
-| `data-pg-reels-big`, `-thumb` | in the template | The big picture; the small ones that switch it — pressed, a small one is scrolled into sight |
+| `data-pg-reels-big`, `-thumb` | in the template | The big picture; the small ones that switch it — the value the file to show, or empty for its own `<img>`, with its sources and `srcset`; pressed, a small one is scrolled into sight |
 | `data-pg-reels-sound` | a button | Sound on and off, for the page |
 | `data-pg-reels-open` | a button | The full view |
 | `data-pg-reels-prev`, `-next` | buttons, `aria-controls` | The strip, a card back or on |
 | `data-pg-reels-current` | a clip, a product, a bar, a thumb | Written: the one showing |
 | `data-pg-reels-playing` | a group | Written: the one playing |
+| `data-pg-reels-loading` | a clip, a flow's card | Written: its video is to play and is not there yet |
 | `data-pg-reels-start`, `-end` | the section | Written: the strip at either end |
 | `data-pg-reels-sound-on` | the section | Written: sound is on |
 | `data-pg-reels-viewer` | the `<dialog>` | The full view, built by the script; `-paused`, `-held`, `-sliding`, `-details` (phone: details open) and `-no-product` on it |
 | `data-pg-reels-flow` | a section | The flow: a strip that goes by by itself |
 | `data-pg-reels-flow-track` | in it | Scrolls sideways, goes by; `tabindex="0"` for the arrow keys |
-| `data-pg-reels-flow-list` | in the track | The cards |
+| `data-pg-reels-flow-list` | in the track | The cards; empty until they come, if they come later |
 | `data-pg-reels-flow-copies` | in the track, empty | The copies are written here |
 | `data-pg-reels-flow-sound` | a button in a card | The card's sound |
 | `data-pg-reels-flow-pause` | a button | Stops and starts it — `aria-pressed` |
@@ -451,3 +476,93 @@ each listing a few of its products — the sixth three from a pastırma and
 sucuk shop — each with its product. The food products'
 further photos are from [Unsplash](https://unsplash.com/license) (free to
 use).
+
+## In practice, with our other packages
+
+The same page once more, the way we would build it on a site — start from
+this one: [`examples/in-practice/static`](examples/in-practice/static/index.html),
+[`examples/in-practice/react`](examples/in-practice/react/Example.tsx), and
+the look they share, [`example.css`](examples/in-practice/example.css).
+
+| Package            | What it does there                                                        |
+| ------------------ | ------------------------------------------------------------------------- |
+| `skeleton`         | Grey until the server answers; then a picture's shine until its file is there, in the full view too |
+| `loading-progress` | The line along the top, until nothing on the page is `aria-busy`          |
+| `image`            | Every picture, the clips' covers too: AVIF or JPEG, as wide as it is drawn |
+| `scrollbar`, Lenis | The page's scroll and its bar; the open full view holds both              |
+
+- **The section is the page's; the groups are the server's.** Until they come,
+  skeleton's grey stands in the strip, as tall as a group will be. Put in,
+  reels finds them, writes their bars, marks the rings seen before and plays
+  those in sight — nothing to call. The flow is the same: its list is empty,
+  the grey beside it, still.
+- **`early.js` is not needed there.** It is for groups written in the page's
+  HTML; those that come later have their rings marked before they are drawn.
+- **A clip's cover** is a `<picture>` under the video, in place of `poster`,
+  which takes one file only. The video is clear until its first frame:
+
+  ```html
+  <figure data-pg-reels-clip>
+      <div class="cover pg-imageGroup" data-pg-image-frame data-pg-skeleton>
+          <picture>
+              <source type="image/avif" srcset="a-360.avif 360w, a-540.avif 540w" sizes="(min-width: 48rem) 23vw, 62vw" />
+              <img data-pg-image loading="lazy" src="a-540.jpg" srcset="a-360.jpg 360w, a-540.jpg 540w" sizes="(min-width: 48rem) 23vw, 62vw" alt="" />
+          </picture>
+      </div>
+      <video src="a.mp4" muted playsinline preload="none"></video>
+  </figure>
+  ```
+
+  The clips lie one over another, so to a lazy picture all of them are in
+  sight. Only the playing one's is laid out; the next one's reels loads once
+  that clip is there:
+
+  ```css
+  .cover { position: absolute; inset: 0; }
+  .cover + video { position: relative; }
+  [data-pg-reels-card] [data-pg-reels-clip]:not([data-pg-reels-current]) .cover { display: none; }
+  ```
+- **The shine stops when the picture is there**, or could not be — image marks
+  it either way:
+
+  ```css
+  [data-pg-skeleton]:has([data-pg-image-state]) { background-image: none; animation: none; }
+  ```
+- **The shine goes on until the video plays.** The cover there and the video
+  still on its way, a second skeleton passes over it — a clip changed quickly
+  on a slow line is never a still picture with nothing said. It stands after
+  the video, and shows by reels' mark:
+
+  ```html
+  <video src="a.mp4" muted playsinline preload="none"></video>
+  <div class="wait" data-pg-skeleton></div>
+  ```
+
+  ```css
+  .wait {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      --pg-skeleton-color: rgb(0 0 0 / 0.25);
+      --pg-skeleton-shine: rgb(255 255 255 / 0.4);
+      --pg-skeleton-radius: 0px;
+  }
+  .wait:not([data-pg-reels-loading] .cover:has([data-pg-image-state]) ~ .wait) { display: none; }
+  ```
+- **The details load when the full view is opened**: lazy pictures, in a
+  `<template>` — in React in a hidden element. The small ones have every size
+  of their picture and `data-pg-reels-thumb` with no value, so the big one
+  takes the size it needs.
+- **Lenis with `autoToggle: true`** stops while the full view is open.
+- **Serve the videos over HTTP/2 or 3**, as any CDN does. Over HTTP/1.1 a
+  browser opens six connections to a host; the clips in sight hold them, and
+  pictures wait behind.
+
+Lenis with our own bar is what we recommend, and what the page opens with; two
+switches show it without either, in the address like the others: `?lenis=0`,
+`?bar=0`. It stands on the skeleton every site of ours has — the page in
+`.pg-bodyUp`, the footer in `.pg-bodyDown`, both in `.pg-body`.
+
+The box at the top left is the example's, not the page's: how long the
+made-up server takes, from 0 to 5 seconds. On a site, leave out its files —
+`demo.css`, `static/demo.js` and `react/DemoWait.tsx`.
