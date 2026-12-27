@@ -165,10 +165,10 @@ header > p {
     stroke-linejoin: round;
 }
 [data-pg-reels-prev] {
-    left: -1.375rem;
+    left: -1.25rem;
 }
 [data-pg-reels-next] {
-    right: -1.375rem;
+    right: -1.25rem;
 }
 /* At either end, its arrow away — and before the script has run, the
    strip at its start: the arrow back away from the first paint. */
@@ -1242,18 +1242,4 @@ header > p {
 }
 .ugc-track:not([aria-busy="true"]) .ugc-greys {
     display: none;
-}
-
-/* Demo only: room for the box at the top left — above the page, and from 80rem
-   beside it. */
-@media (min-width: 48rem) {
-    main::before {
-        margin-bottom: -2rem;
-    }
-}
-@media (min-width: 80rem) {
-    main,
-    .ugc-head {
-        margin-left: max(17.5rem, (100% - 76rem) / 2);
-    }
 }

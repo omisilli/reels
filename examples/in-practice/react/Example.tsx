@@ -673,7 +673,7 @@ export default function Page() {
             <DemoWait />
             <div className="pg-body">
                 <div className="pg-bodyUp">
-                    <main data-pg-scrollbar-gutter="">
+                    <main>
                         <header>
                             <h1>From our feed</h1>
                             <p>
@@ -702,7 +702,7 @@ export default function Page() {
                     <Flow />
                 </div>
                 <div className="pg-bodyDown">
-                    <footer className="foot" data-pg-scrollbar-gutter="">
+                    <footer className="foot">
                         @plusguard/reels
                     </footer>
                 </div>
