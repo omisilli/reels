@@ -46,9 +46,13 @@
                     <button type="button" data-scheme-choice="light">Light</button>
                     <button type="button" data-scheme-choice="dark">Dark</button>
                 </div>
-                <!-- The rings: switches for --pg-reels-seen and --pg-reels-seen-for,
-                     through the address (?seen=off, ?seen-for=1h). -->
+                <!-- Switches for --pg-reels-theme, --pg-reels-seen and --pg-reels-seen-for,
+                     through the address (?theme=light-blur, ?seen=off, ?seen-for=1h). -->
                 <div class="settings">
+                    <div>
+                        <span>Behind the full view</span>
+                        <div class="choices"><a data-q="theme" data-v="">dark</a><a data-q="theme" data-v="light-blur">light-blur</a></div>
+                    </div>
                     <div>
                         <span>Rings once seen</span>
                         <div class="choices"><a data-q="seen" data-v="">go pale</a><a data-q="seen" data-v="off">stay bright</a></div>
@@ -883,8 +887,10 @@
             const section = document.querySelector("[data-pg-reels]");
             const duration = query.get("duration");
             if (duration) section.style.setProperty("--pg-reels-duration", duration);
+            // ?theme=light-blur — the page, blurred, behind the full view.
             // ?seen=off — the rings never go pale; ?seen-for=1h — a seen
             // group is bright again after an hour (24h by default).
+            if (query.get("theme")) section.style.setProperty("--pg-reels-theme", query.get("theme"));
             if (query.get("seen")) section.style.setProperty("--pg-reels-seen", query.get("seen"));
             if (query.get("seen-for")) section.style.setProperty("--pg-reels-seen-for", query.get("seen-for"));
 

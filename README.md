@@ -334,6 +334,25 @@ original and a sound button. `initReels()` runs it too.
 The look — the edges, the tilt, the pause button — is the site's; the
 example's is in `examples/static/example.css` (`.ugc`).
 
+## Behind the full view
+
+`--pg-reels-theme`, on the section or above, as `stories`' own:
+
+| Value            | Behind the full view                                                     |
+| ---------------- | ------------------------------------------------------------------------ |
+| `dark` (default) | Near black                                                               |
+| `light-blur`     | The page itself, blurred under a light veil; the ✕ and the arrows dark   |
+
+```css
+:root {
+    --pg-reels-theme: light-blur;
+}
+```
+
+For a colour of your own, in either: `--pg-reels-backdrop`, on `:root` — the
+full view is on `<body>`, out of the section. On a phone the video fills the
+screen and nothing shows behind it.
+
 ## CSS
 
 | Variable | Default | What |
@@ -346,6 +365,8 @@ example's is in `examples/static/example.css` (`.ugc`).
 | `--pg-reels-seen` | `all` | `all`: a group is seen once all its clips have been shown in the full view · `off`: never |
 | `--pg-reels-seen-for` | `24h` | How long a group stays seen — `1h`, `30m`, `7d`, `forever` — then its ring is bright again |
 | `--pg-reels-peek` | `2rem` | The full view: how much of the next group shows under the video on a computer |
+| `--pg-reels-theme` | `dark` | Behind the full view: `dark` or `light-blur` — see above |
+| `--pg-reels-backdrop` | — | Behind the full view: a colour of your own, on `:root` |
 | `--pg-reels-band` | — | Written by the script on the view: the band's height at a phone's foot (0 on a computer) — to keep a caption above it |
 | `--pg-reels-flow-speed` | `22` | The flow: px a second |
 | `--pg-reels-flow-width` | `13.75rem` | The flow: a card's width |
@@ -385,7 +406,7 @@ and videos: the box has the shape, what is inside is 100% of it.
 | `data-pg-reels-loading` | a clip, a flow's card | Written: its video is to play and is not there yet |
 | `data-pg-reels-start`, `-end` | the section | Written: the strip at either end |
 | `data-pg-reels-sound-on` | the section | Written: sound is on |
-| `data-pg-reels-viewer` | the `<dialog>` | The full view, built by the script; `-paused`, `-held`, `-sliding`, `-details` (phone: details open) and `-no-product` on it |
+| `data-pg-reels-viewer` | the `<dialog>` | The full view, built by the script; `-paused`, `-held`, `-sliding`, `-details` (phone: details open) and `-no-product` on it, `data-pg-reels-theme` what is behind it |
 | `data-pg-reels-flow` | a section | The flow: a strip that goes by by itself |
 | `data-pg-reels-flow-track` | in it | Scrolls sideways, goes by; `tabindex="0"` for the arrow keys |
 | `data-pg-reels-flow-list` | in the track | The cards; empty until they come, if they come later |

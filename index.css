@@ -19,6 +19,9 @@
  *                         video; 20rem to 30rem)
  *   --pg-reels-peek       the full view: how much of the next group shows
  *                         under the video on a computer (default 2rem)
+ *   --pg-reels-theme      behind the full view — dark (default): near black ·
+ *                         light-blur: the page, blurred under a light veil
+ *   --pg-reels-backdrop   a colour of your own there, in either; on :root
  * The flow — the strip that goes by by itself, data-pg-reels-flow:
  *   --pg-reels-flow-speed how fast it goes, px a second (default 22)
  *   --pg-reels-flow-width a card's width (default 13.75rem)
@@ -187,7 +190,7 @@ dialog[data-pg-reels-viewer] {
     margin: 0;
     padding: 0;
     border: 0;
-    background: rgb(0 0 0 / 0.92);
+    background: var(--pg-reels-backdrop, rgb(0 0 0 / 0.92));
     color: #fff;
     outline: 0;
     overflow: hidden;
@@ -527,6 +530,34 @@ dialog[data-pg-reels-viewer] [data-pg-reels-view-steps] svg {
     [data-pg-reels-view-steps] > button:not(:disabled):hover::after {
         opacity: 1;
         transition-delay: 0.4s;
+    }
+}
+
+/* light-blur: the page behind it, blurred under a light veil. What stands on
+   the veil — ↑ ↓, ‹ ›, the ✕ — is dark; what is on the video stays white.
+   The product's panel may be as light as the veil: a soft shade draws it. */
+dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] {
+    background: var(--pg-reels-backdrop, rgb(250 250 250 / 0.8));
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] [data-pg-reels-close] {
+    color: #1a1a1a;
+}
+dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] :is([data-pg-reels-view-steps] > button, [data-pg-reels-view-side]) {
+    background: #fff;
+    color: #1a1a1a;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.2);
+}
+dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] [data-pg-reels-panel] {
+    box-shadow: 0 0.5rem 2.5rem rgb(0 0 0 / 0.12);
+}
+@media (hover: hover) and (min-width: 64rem) {
+    dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] [data-pg-reels-close]:hover {
+        background: rgb(0 0 0 / 0.07);
+    }
+    dialog[data-pg-reels-viewer][data-pg-reels-theme="light-blur"] :is([data-pg-reels-view-steps] > button:not(:disabled), [data-pg-reels-view-side]):hover {
+        background: #f0f0f0;
     }
 }
 

@@ -1,10 +1,19 @@
 /*
- * The rings' switches, as the static example has them: --pg-reels-seen and
- * --pg-reels-seen-for through the address (?seen=off, ?seen-for=1h) — App
+ * The switches, as the static example has them: --pg-reels-theme, and the
+ * rings' --pg-reels-seen and --pg-reels-seen-for, through the address
+ * (?theme=light-blur, ?seen=off, ?seen-for=1h) — App
  * reads it and sets them on the section. Each choice a link to this page
  * with it; the chosen one marked.
  */
 const ROWS = [
+    {
+        label: "Behind the full view",
+        key: "theme",
+        choices: [
+            ["", "dark"],
+            ["light-blur", "light-blur"],
+        ],
+    },
     {
         label: "Rings once seen",
         key: "seen",

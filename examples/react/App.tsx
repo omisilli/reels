@@ -9,10 +9,11 @@ import { SeenSettings } from "./SeenSettings";
  * (../../index.ts), so a change there shows at once.
  */
 export function App() {
-    // ?duration=2s, ?seen=off, ?seen-for=1h — as in the static example.
+    // ?duration=2s, ?theme=light-blur, ?seen=off, ?seen-for=1h — as in the static example.
     const query = new URLSearchParams(location.search);
     const style: Vars = {};
     if (query.get("duration")) style["--pg-reels-duration"] = query.get("duration")!;
+    if (query.get("theme")) style["--pg-reels-theme"] = query.get("theme")!;
     if (query.get("seen")) style["--pg-reels-seen"] = query.get("seen")!;
     if (query.get("seen-for")) style["--pg-reels-seen-for"] = query.get("seen-for")!;
 

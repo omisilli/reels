@@ -100,7 +100,8 @@
  *
  * CSS, per screen size: --pg-reels-show (cards across: 4; 1.5 on a phone
  * shows one and half the next), --pg-reels-gap, --pg-reels-duration (a
- * picture's time, 5s) — see index.css.
+ * picture's time, 5s), --pg-reels-theme (behind the full view: dark, or
+ * light-blur) — see index.css.
  *
  * With reduced motion asked for, nothing plays by itself: the posters, and
  * a bar pressed shows its clip. React's markup is never moved: the bars go
@@ -152,6 +153,7 @@ const VARIANT_PRICE = "data-pg-reels-variant-price";
 const VARIANT_HREF = "data-pg-reels-variant-href";
 const GALLERY = "data-pg-reels-gallery";
 const PRICE = "data-pg-reels-price";
+const THEME = "data-pg-reels-theme";
 const SEEN = "data-pg-reels-seen";
 const SEEN_KEY = "pg-reels-seen";
 const SLIDING = "data-pg-reels-sliding";
@@ -1605,6 +1607,9 @@ export function initReels(): () => void {
         dialog.removeAttribute(SLIDING);
         setY(0);
         toggle.setAttribute("aria-expanded", "false");
+        // What is behind it, index.css's to draw: dark, or light-blur.
+        const theme = getComputedStyle(g.root).getPropertyValue("--pg-reels-theme").trim();
+        dialog.setAttribute(THEME, theme === "light-blur" ? "light-blur" : "dark");
         if (!dialog.open) dialog.showModal();
         dialog.focus({ preventScroll: true });
         try {

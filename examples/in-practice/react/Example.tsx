@@ -622,11 +622,12 @@ function useQuery(): URLSearchParams {
     return query;
 }
 
-/* The switches, through the address: Plus Scroll (?lenis=0, ?bar=0) and the
-   rings, --pg-reels-seen and --pg-reels-seen-for (?seen=off, ?seen-for=1h). */
+/* The switches, through the address: Plus Scroll (?lenis=0, ?bar=0), what is behind
+   the full view (?theme=light-blur) and the rings, --pg-reels-seen and --pg-reels-seen-for (?seen=off, ?seen-for=1h). */
 const ROWS: { label: string; key: string; choices: [value: string, name: string][] }[] = [
     { label: "Smooth scroll", key: "lenis", choices: [["", "with Lenis"], ["0", "without Lenis"]] },
     { label: "Scrollbar", key: "bar", choices: [["", "our scrollbar"], ["0", "the browser's"]] },
+    { label: "Behind the full view", key: "theme", choices: [["", "dark"], ["light-blur", "light-blur"]] },
     { label: "Rings once seen", key: "seen", choices: [["", "go pale"], ["off", "stay bright"]] },
     { label: "Bright again after", key: "seen-for", choices: [["1m", "1 minute"], ["1h", "1 hour"], ["", "24 hours"], ["forever", "never"]] },
 ];
@@ -657,10 +658,11 @@ function Settings({ query }: { query: URLSearchParams }) {
 }
 
 export default function Page() {
-    // ?duration=2s, ?seen=off, ?seen-for=1h — as in the static example.
+    // ?duration=2s, ?theme=light-blur, ?seen=off, ?seen-for=1h — as in the static example.
     const query = useQuery();
     const style: Vars = {};
     if (query.get("duration")) style["--pg-reels-duration"] = query.get("duration")!;
+    if (query.get("theme")) style["--pg-reels-theme"] = query.get("theme")!;
     if (query.get("seen")) style["--pg-reels-seen"] = query.get("seen")!;
     if (query.get("seen-for")) style["--pg-reels-seen-for"] = query.get("seen-for")!;
 
